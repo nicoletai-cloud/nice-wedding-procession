@@ -1572,7 +1572,7 @@ function vLabel(x){const v=(x.src&&x.src.vendor||'').trim();if(!v)return '';cons
 function isPrivCh(ch){return ch==='私人LINE'||ch==='其他'}
 function chName(ch){return ch==='其他'?'私客其他管道':'私人 LINE'}
 /* 2026-10-20 Nicole：訂單清單後面寫目前進度（同業單不寫已出合約） */
-function progLabel(x){const st=stageOf(x);if(st==='lost'||st==='done')return STAGE_LABEL[st];const noDrv=!(x.fleet||[]).length||x.fleet.some(f=>!String(f.driver||'').trim());
+function progLabel(x){const st=stageOf(x);if(x&&x.mergedInto)return '已合併訂單';if(st==='lost'||st==='done')return STAGE_LABEL[st];const noDrv=!(x.fleet||[]).length||x.fleet.some(f=>!String(f.driver||'').trim());
   if(x.partner){const g=x.partner.stage;if(g==='ask')return '同業詢問中';if(g==='held')return '待同業補派單';if(noDrv)return '未派司機';return x.pubAt?'已發派車單':'派車單未發'}
   if(st!=='ready')return STAGE_LABEL[st]||'';const M=(typeof MEMOS!=='undefined'&&MEMOS[normNo(orderNo(x))])||{};
   if(x.callAt)return '負責人已聯絡新人';if(x.pubAt||M.pub)return '已發派車單';if(x.memoOkAt||M.ok)return '客人已確認確認單';if(x.memoSentAt)return '等客人確認服務確認單';
@@ -3299,12 +3299,17 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||t.id!=='otOkChk'|
 /* 2026-11-02 Nicole：待辦和訂單頁相通——訂單頁上方列出這張單目前的待辦，每項都能直接按完成；同業照片在側拍照片卡可打勾 */
 function renderOTodo(){const el=$('oTodoBar');if(!el||!o)return;const T=(o.sample?[]:tasksOf(o));el.hidden=!!o.sample;
   const lb=o.lost?`<button type="button" class="btn sm pri" data-olost="0" style="margin-left:auto">恢復訂單</button>`:`<button type="button" class="btn sm" data-olost="1" style="margin-left:auto">標記訂單流失</button>`;
-  el.innerHTML=o.lost?`<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><b style="color:#A0453A">這張單已標記訂單流失</b>${lb}</div>`:T.length?`<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><b style="margin-right:4px">這張單的待辦</b>${T.map(t=>`<span class="chip${t.late?' late':''}" data-ogo="${t.k}" role="button" style="cursor:pointer" title="前往處理">${ST[t.k]}${t.why?'（'+esc(String(t.why).slice(0,40))+'）':''}</span>${TODO_DONE[t.k]?`<button type="button" class="btn sm" data-tdone="${o.id}|${t.k}" style="padding:2px 10px">${TODO_DONE_L[t.k]||'完成'}</button>`:''}`).join('')}${lb}</div>`:`<div class="row" style="gap:6px;align-items:center"><span class="hint" style="margin:0">這張單目前沒有待辦</span>${lb}</div>`;
+  /* 2026-11-30 Nicole：重複的詢問單要「合併」不是「流失」 */const mgT=o.mergedInto&&DB.orders[o.mergedInto];const mgB=`<button type="button" class="btn sm" data-omerge="1">合併到其他單</button>`;
+  el.innerHTML=o.mergedInto?`<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><b style="color:#5B6B7A">這張單已合併到 ${esc(mgT?selLabel(mgT):o.mergedInto)}</b><button type="button" class="btn sm" data-ojump="${esc(o.mergedInto)}">前往</button><button type="button" class="btn sm pri" data-olost="0" style="margin-left:auto">取消合併</button></div>`:o.lost?`<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><b style="color:#A0453A">這張單已標記訂單流失</b>${lb}</div>`:T.length?`<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><b style="margin-right:4px">這張單的待辦</b>${T.map(t=>`<span class="chip${t.late?' late':''}" data-ogo="${t.k}" role="button" style="cursor:pointer" title="前往處理">${ST[t.k]}${t.why?'（'+esc(String(t.why).slice(0,40))+'）':''}</span>${TODO_DONE[t.k]?`<button type="button" class="btn sm" data-tdone="${o.id}|${t.k}" style="padding:2px 10px">${TODO_DONE_L[t.k]||'完成'}</button>`:''}`).join('')}${mgB}${lb}</div>`:`<div class="row" style="gap:6px;align-items:center"><span class="hint" style="margin:0">這張單目前沒有待辦</span>${mgB}${lb}</div>`;
   const pr=$('ptPhotoRow');if(pr){const show=!!o.partner&&!!o.paid;pr.hidden=!show;if(show){$('ptPhotoCb').checked=!!o.ptPhotoAt;$('ptPhotoSt').textContent=o.ptPhotoAt?'已傳同業 '+new Date(+o.ptPhotoAt).toLocaleDateString('zh-TW'):'同業場次：照片要傳給同業負責人'}}}
 /* 2026-11-02 Nicole：點「這張單的待辦」標籤，直接跳到處理的地方 */
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-ogo]');if(!t||!o)return;e.preventDefault();const k=t.dataset.ogo;if(k==='cfsend'||k==='cfwait')goCard('cfSendCard');else if(k==='photo')goCard('photoCard');else if(typeof ST_TAB!=='undefined'&&ST_TAB[k])showTab(ST_TAB[k])});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-olost]');if(!t||!o)return;e.preventDefault();const on=t.dataset.olost==='1';
-  if(on&&o.paid&&!confirm('這張單已收訂金，確定標記為訂單流失？（訂金退還請另外處理）'))return;o.lost=on;save();try{renderAll()}catch(_){}try{renderOrderSel()}catch(_){}try{renderTodoBadge()}catch(_){}toast(on?'已標記訂單流失':'已恢復訂單')});
+  if(on&&o.paid&&!confirm('這張單已收訂金，確定標記為訂單流失？（訂金退還請另外處理）'))return;const wasMg=!!o.mergedInto;o.lost=on;if(!on)delete o.mergedInto;save();try{renderAll()}catch(_){}try{renderOrderSel()}catch(_){}try{renderTodoBadge()}catch(_){}toast(on?'已標記訂單流失':wasMg?'已取消合併':'已恢復訂單')});
+/* 2026-11-30 合併重複詢問單：輸入要保留的那張單編號，這張單收起來（不算流失、不刪除） */
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-ojump]');if(!t)return;e.preventDefault();const id=t.dataset.ojump,sel=$('orderSel');if(!DB.orders[id]||!sel)return;if(![...sel.options].some(op=>op.value===id))return;sel.value=id;sel.dispatchEvent(new Event('change',{bubbles:true}))});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-omerge]');if(!t||!o)return;e.preventDefault();if(o.paid){toast('已收訂金的單不能合併');return}const q=normNo(prompt('要合併到哪一張單？請輸入保留的那張單的訂單編號（例：20261212NT01）')||'');if(!q)return;const tg=Object.values(DB.orders).find(x=>x&&x.id!==o.id&&!x.mergedInto&&normNo(orderNo(x))===q);if(!tg){toast('找不到這個訂單編號');return}mergeOrder(o,tg)});
+function mergeOrder(src,tg){src.lost=true;src.mergedInto=tg.id;src.mergedAt=Date.now();tg.mergedFrom=[...new Set([...(tg.mergedFrom||[]),src.id])];src.updated=tg.updated=Date.now();save();try{renderAll()}catch(_){}try{renderOrderSel()}catch(_){}try{renderTodoBadge()}catch(_){}toast('已合併到 '+orderNo(tg))}
 document.addEventListener('change',e=>{const t=e.target;if(!t||t.id!=='ptPhotoCb'||!o)return;o.ptPhotoAt=t.checked?Date.now():'';save();try{renderAll()}catch(_){}try{renderOrderSel()}catch(_){}try{renderTodoBadge()}catch(_){}});
 function renderAll(){try{if(o&&o.fleet)lead(o)}catch(_){}try{renderOrderBotSt()}catch(_){}try{renderOTodo()}catch(e){}try{ctHint5()}catch(e){}try{renderAttach()}catch(e){}try{renderQx()}catch(e){}try{renderFormDataBtn()}catch(e){}renderNeed();{const R=headNeed(o,daysTo(o)),k=carKind(o),big=bigDay(o);const rules=[k.lux?'豪車：付款完成就指派車頭':''].filter(Boolean),tr=[k.tesla&&o.colorReq==='紅色'?'紅色特斯拉：下單就派司機':'',k.tesla&&o.colorReq==='黑色'?'黑色特斯拉：用車前 2 個月派司機':'',k.tesla&&o.colorReq==='白色'?(big?'白色特斯拉（當天 5 場以上大日子）：用車前 2 個月派司機':'白色特斯拉：用車前一週派司機'):''].filter(Boolean);$('headHint').textContent=(rules.length?'本單規則：'+rules.join('；')+(R.length&&!String(o.carHead||'').trim()?'　⚠️ 現在該指派了':''):k.tesla&&!k.lux?'特斯拉由你擔任車頭，不用指派車頭。':'本單沒有提前指派車頭的需求。')+(tr.length?'　'+tr.join('；'):'')+(String(o.carHead||'').trim()?'　✅ 已找車頭：司機由車頭安排，用車前 3 天再確認司機資料即可。':'')}$('outPhoto').textContent=PHOTO_TPL+(o.c.photoUrl||'（先貼上照片資料夾連結）');$('photoSt').textContent=o.photoSentAt?'已傳給客人 '+new Date(o.photoSentAt).toLocaleDateString('zh-TW'):'';renderMemoLinks();$('outConfirm').textContent=cfMsg(o);try{renderCfSt()}catch(e){}try{renderCfFlow()}catch(e){}try{renderMemoOk()}catch(e){}renderPay();renderSrc();renderRefs();$('driveLink').innerHTML=o.driveFolder?`<a href="${esc(o.driveFolder)}" target="_blank" rel="noopener">開啟 Drive 資料夾</a>`:'';$('q_no').value=orderNo(o);$('q_code').placeholder=autoCode(o)||'自動';$('q_seq').placeholder=autoSeq(o);renderSum();
   try{renderQAlts()}catch(_){}$('outQuote').textContent=quoteText(o,'zh');if($('outQuoteAdd'))$('outQuoteAdd').textContent=isShut(o)?QUOTE_ADD_SHUTTLE:o.bus?QUOTE_ADD_BUS:QUOTE_ADD;$('outOrder').textContent=orderText(o,'zh');try{renderDepWarn()}catch(_){}
@@ -3469,7 +3474,7 @@ function tasksOf(x){const st=stageOf(x);if(st==='sample'||st==='lost')return[];c
     return T.filter(t=>t.k==='tt'||t.k==='nodrv'||t.k==='call'||t.k==='ptinfo'||t.k==='ptphoto')}
   return T}
 /* 2026-10-20 搜尋／用車日清單：下一步（待辦第一項，不含聯絡新人）或目前完成到哪一步 */
-function kwStatus(x){const st=stageOf(x);if(st==='sample')return null;if(st==='lost')return{t:'訂單流失',ok:true};
+function kwStatus(x){const st=stageOf(x);if(st==='sample')return null;if(x.mergedInto)return{t:'已合併訂單',ok:true};if(st==='lost')return{t:'訂單流失',ok:true};
   const T=tasksOf(x).filter(t=>t.k!=='call');if(T.length){const t=T.find(z=>z.late)||T[0];return{t:'下一步：'+(ST[t.k]||t.k)}}
   if(st==='done')return{t:'✅ 已完成',ok:true};const M=MEMOS&&MEMOS[normNo(orderNo(x))]||{};
   if(x.callAt)return{t:'✅ 負責人已聯絡新人',ok:true};if(x.pubAt||M.pub)return{t:'✅ 已發送司機派車單',ok:true};
@@ -3513,7 +3518,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.datase
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;if(t.dataset.drf){const k=t.dataset.drf;DR[k].f=t.value;if(DR[k].t&&t.value&&DR[k].t<t.value)DR[k].t=t.value;drChanged(k)}else if(t.dataset.drt){const k=t.dataset.drt;DR[k].t=t.value;if(DR[k].f&&t.value&&DR[k].f>t.value)DR[k].f=t.value;drChanged(k)}});
 function todoRows(){const q=normNo($('todoQ').value),late=$('todoLate').checked;
   return Object.values(DB.orders).filter(x=>!x.sample).map(x=>({x,T:tasksOf(x),st:stageOf(x)})).filter(r=>{
-    if(todoF==='lost'||todoF==='done'){if(r.st!==todoF)return false}else if(todoF==='all'){if(!r.T.length)return false}else if(!r.T.some(t=>t.k===todoF))return false;
+    if(todoF==='lost'||todoF==='done'){if(r.st!==todoF||(todoF==='lost'&&r.x.mergedInto))return false}else if(todoF==='all'){if(!r.T.length)return false}else if(!r.T.some(t=>t.k===todoF))return false;
     if(!drIn('todo',r.x))return false;
     if(late&&!r.T.some(t=>t.late&&(todoF==='all'||t.k===todoF)))return false;
     if(q&&!normNo([findCode(r.x),orderNo(r.x),r.x.c.chatName,r.x.c.groom,r.x.c.bride,r.x.partner?r.x.partner.co:''].join(' ')).includes(q))return false;return true})
@@ -3525,7 +3530,7 @@ function renderTodo(){if(!document.querySelector('.dr-bar[data-dr="todo"] input'
   /* 跟同業有關的待辦集中在「🤝 同業」一區（Nicole 2026-10-13） */
   const PT_K=['ptask','ptinfo','ptphoto'];
   $('todoChips').innerHTML=chip('all','全部待辦',all.filter(r=>r.T.length).length,all.filter(r=>r.T.some(t=>t.late)).length)+Object.keys(ST).filter(k=>PT_K.indexOf(k)<0).map(k=>chip(k,ST[k],cnt(k),lc(k))).join('')
-    +chip('lost','訂單流失',all.filter(r=>r.st==='lost').length,0)+chip('done','已完成',all.filter(r=>r.st==='done').length,0);
+    +chip('lost','訂單流失',all.filter(r=>r.st==='lost'&&!r.x.mergedInto).length,0)+chip('done','已完成',all.filter(r=>r.st==='done').length,0);
   if($('todoPtChips')){$('todoPtChips').innerHTML=PT_K.map(k=>chip(k,ST[k],cnt(k),lc(k))).join('');const mj=$('mjBox'),pb=$('todoPtBox');if(mj&&pb&&mj.parentNode!==pb){mj.style.marginBottom='0';pb.appendChild(mj)}}
   const rows=todoRows();[...todoSel].forEach(id=>{if(!rows.some(r=>r.x.id===id))todoSel.delete(id)});
   const B=[['tsAll',todoSel.size&&todoSel.size===rows.length?'取消全選':'全選'],['tsNames','複製客人名稱']];
