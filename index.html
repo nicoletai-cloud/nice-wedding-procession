@@ -2491,11 +2491,12 @@ async function memoPush(){if(!S.driveUrl||!S.driveKey){toast('還沒設定機器
   else if(res.ok){memoLogAdd(o,res.queued?'已排程 10:00 用官方 LINE 傳確認單':'官方 LINE 傳確認單',memoTo(o,res),text);o.memoSentAt=now;o.memoSentText=text;o.memoHoldAt=0;o.memoQAt=res.queued?now:0;o.memoDone=true;o.memoPushErr='';o.memoOkAt=0;o.memoFixAt=0;if(res.agent)o.memoAgent=res.agent;if(res.agent&&!res.queued)alert(`確認單已傳給代填行前確認的「${res.agent}」（主持人／婚顧）核對。\n這張是私人 LINE 的單，系統沒有新人的官方 LINE。`);else if(res.queued)alert('🕙 已排程\n\n現在是 22:00–10:00，確認單會在 10:00 自動傳給客人核對。\n「行前」頁會顯示「已排程」，10:00 傳出後會變成「已傳給客人」。');else toast('已傳給客人核對')}else{memoLogAdd(o,'官方 LINE 傳送失敗：'+(res.err||''),memoTo(o,res),'');o.memoPushErr=res.err||'';alert('傳不到客人：'+(res.err||'')+'\n\n確認單內容已存好，'+(memoAgentCase(o)?'請按「複製給婚顧」用私人 LINE 傳給婚顧。':'可以按「複製核對連結」手動傳給客人。'))}
   o.updated=now;save();pushSync();renderMemoOk();try{renderTodo()}catch(_){}}
 /* 2026-10-19 複製核對連結：先把最新確認單內容存到機器人（不傳 LINE），客人打開才看得到 */
+/* 2026-12-02 Nicole：客人已確認過的單，複製核對連結只更新內容，確認狀態保留（GAS keepOk） */
 function memoLinkCopy(wrap){const url=memoOkUrl(o),xid=o.id;   /* 2026-11-05 wrap：把連結包成給婚顧的整段訊息 */
   const job=(async()=>{if(!S.driveUrl||!S.driveKey)throw new Error('還沒設定機器人連線');try{await syncFresh()}catch(_){}
     const x=DB.orders[xid]||o,r=calc(x),text=memoText(memoModel(x,'cust','zh'),false);   /* 2026-10-20 同步完才拿最新版產生內容 */
     let grp='';try{grp=await lgMsgReady()}catch(_){}
-    const j=await cfQApi({action:'memoSend',noPush:true,items:[{id:x.id,text,bal:r.balance,red:r.mon?0:r.red,mon:!!r.mon,grp}]});const res=(j&&j.res||[])[0]||{};if(!j||!j.ok||!res.ok)throw new Error((res&&res.err)||(j&&j.error)||'連不到機器人');
+    const j=await cfQApi({action:'memoSend',noPush:true,keepOk:!!x.memoOkAt,items:[{id:x.id,text,bal:r.balance,red:r.mon?0:r.red,mon:!!r.mon,grp}]});const res=(j&&j.res||[])[0]||{};if(!j||!j.ok||!res.ok)throw new Error((res&&res.err)||(j&&j.error)||'連不到機器人');
     x.memoDone=true;x.memoPushErr='';memoLogAdd(x,typeof wrap==='function'?'複製給婚顧（用私人 LINE 傳）':'複製核對連結（手動傳）',typeof wrap==='function'?memoAgentName(x):'',text);if(typeof wrap==='function'){x.memoAgentCopyAt=Date.now();if(!x.memoSentAt)x.memoSentAt=x.memoAgentCopyAt;x.memoSentText=text}x.updated=Date.now();save();pushSync();try{renderMemoOk()}catch(_){};return res.url||url})();   /* 2026-10-20 用機器人回傳的連結（含版本 v） */
   const jobW=typeof wrap==='function'?job.then(wrap):job,lbl=typeof wrap==='function'?'這段訊息':'這個連結';
   toast('存確認單內容中…');
