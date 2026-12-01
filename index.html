@@ -3526,7 +3526,7 @@ function todoRows(){const q=normNo($('todoQ').value),late=$('todoLate').checked;
     if(q&&!normNo([findCode(r.x),orderNo(r.x),r.x.c.chatName,r.x.c.groom,r.x.c.bride,r.x.partner?r.x.partner.co:''].join(' ')).includes(q))return false;return true})
   .sort((a,b)=>(a.x.date||'9').localeCompare(b.x.date||'9'))}
 function renderTodoBadge(){let n=0;Object.values(DB.orders).forEach(x=>{if(tasksOf(x).some(t=>t.late))n++});$('btnTodo').innerHTML='待辦'+(n?`<b>${n}</b>`:'')}
-function renderTodo(){if(!document.querySelector('.dr-bar[data-dr="todo"] input'))drRender('todo');const all=Object.values(DB.orders).filter(x=>!x.sample&&drIn('todo',x)).map(x=>({T:tasksOf(x),st:stageOf(x)}));
+function renderTodo(){if(!document.querySelector('.dr-bar[data-dr="todo"] input'))drRender('todo');const all=Object.values(DB.orders).filter(x=>!x.sample&&drIn('todo',x)).map(x=>({x,T:tasksOf(x),st:stageOf(x)}));
   const cnt=k=>all.filter(r=>r.T.some(t=>t.k===k)).length,lc=k=>all.filter(r=>r.T.some(t=>t.k===k&&t.late)).length;
   const chip=(k,l,n,ln)=>`<button class="btn sm${todoF===k?' pri':''}" data-tf="${k}">${l} ${n}${ln?`<span class="chip late" style="margin-left:4px">${ln} 逾期</span>`:''}</button>`;
   /* 跟同業有關的待辦集中在「🤝 同業」一區（Nicole 2026-10-13） */
