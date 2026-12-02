@@ -1715,8 +1715,9 @@ function busQuote(x,lang){const r=calc(x),f=busFeeLines(x,lang),d=x.date?fmtDate
   return [`【好好禮車 遊覽車接駁報價】`,`用車日期：${d}`,`用車方式：遊覽車接駁（一天一口價）`,`預約車型：${busText(x,'zh')}`,...(rt.length?['行程：',...rt]:[]),`費用明細：`,...f,`合計=${money(r.total)}`,
     r.deposit&&r.deposit!==r.total?`訂金：${money(r.deposit)}（尾款 ${money(r.balance)}）`:'',...qNotes(x,'＊'),
     r.mon?`＊車資由${v.name}統一結算，無需匯款訂金`:'',x.invoice?'＊以上含發票 5% 營業稅':'＊以上為現金價，不含發票 5% 營業稅'].filter(s=>s!=='').join('\n')}
+/* 2026-12-02 Nicole：加時車款不用寫年份，太冗長 */
 function otRates(x,lang){const ms=MODELS.filter(m=>num(x.cars[m])>0),half=+x.hours>0&&+x.hours<3;   // 2026-10-18 短時數方案（90 分鐘等）加時是每 0.5 小時收一小時費用
-  return ms.map(m=>`${MNAME[m]} ${money(S.ot[m],lang)}${half?(lang==='en'?'/30 min':lang==='ja'?'/30分':'/0.5 時'):(lang==='en'?'/hr':lang==='ja'?'/時間':'/時')}`).join(lang==='en'?', ':'、')}
+  return ms.map(m=>`${String(MNAME[m]).replace(/\s*\(\d{4}\s*-\s*\d{4}\)/g,'')} ${money(S.ot[m],lang)}${half?(lang==='en'?'/30 min':lang==='ja'?'/30分':'/0.5 時'):(lang==='en'?'/hr':lang==='ja'?'/時間':'/時')}`).join(lang==='en'?', ':'、')}
 
 /* ---------- messages ---------- */
 function defRoute(x){const c=x.c||{},C=!!String(c.o1||'').trim(),b=x.backHome!==false;return C?(b?['A','B','A','C']:['A','B','C']):(b?['A','B','A']:['A','B'])}
