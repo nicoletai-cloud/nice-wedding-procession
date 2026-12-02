@@ -4035,7 +4035,7 @@ function showTab(name){if(name==='couple')name='contract';if(name==='dispatch')n
 /* ---------- 關鍵字搜尋：單號、客人名稱、新人、電話、地址、婚顧／廠商、備註…（空白分開可多個關鍵字） ---------- */
 (function(){const inp=$('kwQ'),box=$('kwResults');if(!inp||!box)return;let shown=[],act=-1,kwF='valid',kwAuto=false;
   const hay=x=>JSON.stringify(x).toLowerCase()+' '+String(tripCode(x)+' '+orderNo(x)).toLowerCase();
-  function render(){const terms=inp.value.trim().toLowerCase().split(/\s+/).filter(Boolean),dOn=drOn('kw');if(!terms.length&&!dOn){box.hidden=true;return}
+  function render(){const terms=inp.value.trim().toLowerCase().split(/\s+/).filter(Boolean).map(t=>t.replace(/^q-([a-z0-9]{4,5})(-\d+)?$/,'$1')),dOn=drOn('kw');   /* 2026-12-02 Nicole：搜 Q-NWQY-1 也要找得到 */if(!terms.length&&!dOn){box.hidden=true;return}
     const base=Object.values(DB.orders).filter(x=>!x.sample&&drIn('kw',x)),grp=x=>{const st=stageOf(x);return st==='lost'?'lost':st==='inq'?'inq':'valid'};   /* 2026-10-20 預設只列有效訂單；詢價中、訂單流失另外篩選 */
     const KF=[['valid','有效訂單'],['inq','詢價中'],['lost','訂單流失'],['all','全部']],kc={valid:0,inq:0,lost:0,all:base.length};base.forEach(x=>kc[grp(x)]++);
     const hit=x=>{const h=hay(x),hd=h.replace(/[\s-]/g,'');return terms.every(t=>{const td=t.replace(/[\s-]/g,'');return h.includes(t)||(/^\d{3,}$/.test(td)&&hd.includes(td))})};
@@ -4058,6 +4058,7 @@ function showTab(name){if(name==='couple')name='contract';if(name==='dispatch')n
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&act<0&&kwCodeOpen(inp.value)){e.preventDefault();inp.value='';box.hidden=true;inp.blur();return}if(box.hidden||!shown.length)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+shown.length)%shown.length;render()}else if(e.key==='Enter'){e.preventDefault();open(shown[act>=0?act:0])}else if(e.key==='Escape')box.hidden=true});
   box.addEventListener('mousedown',e=>{{const f=e.target.closest('[data-kwf]');if(f){e.preventDefault();kwF=f.dataset.kwf;act=-1;render();return}}const c=e.target.closest('[data-call]');if(c){e.preventDefault();const x=shown[+c.dataset.call];if(x){const t=Date.now();x.callAt=t;x.updated=t;DB.orders[x.id]=x;if(o&&o.id===x.id){o.callAt=t;o.updated=t}store('nwcw_orders',DB);pushSync();try{renderAll()}catch(_){}render();toast('已記錄：'+tripCode(x)+' 主禮車司機已聯絡新人')}return}
     const b=e.target.closest('button[data-i]');if(!b)return;e.preventDefault();open(shown[+b.dataset.i])});
+  try{const kw=new URLSearchParams(location.search).get('kw');if(kw)setTimeout(()=>{if(!kwCodeOpen(kw)){inp.value=kw;render();inp.focus()}},1200)}catch(_){}   /* 2026-12-02 Nicole：機場系統搜不到時可直接帶關鍵字到禮車系統 */
 })();
 function loadOrder(){if(delStep){delStep=0;clearTimeout(delTimer);const b=$('btnDel');if(b)b.textContent='🗑 刪除此訂單';const h=$('delHint');if(h)h.textContent=''}migrate(o);syncFleet();fillInputs();renderLangs();renderCars();renderFleet();renderFlow();renderAll()}
 let pendingOpen=null;
