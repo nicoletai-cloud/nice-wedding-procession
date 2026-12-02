@@ -1758,7 +1758,7 @@ function quoteBody0(x,lang){if(x&&x.bus)return busQuote(x,lang);if(lang==='zh'&&
 
 /* 2026-11-04 Nicole：客人在考慮好幾個方案 → 報價可以「新增方案」，最多三個方案一起複製給客人 */
 function qAltList(x){return ((x&&x.qAlts)||[]).filter(a=>a&&a.cars&&Object.keys(a.cars).some(k=>num(a.cars[k])>0))}
-function quoteMultiBody(x){const CN=['一','二','三'];const P=[x].concat(qAltList(x).slice(0,2).map(a=>Object.assign({},x,{cars:Object.assign({},a.cars),depOverride:''}))).map(p=>['X','S','Y','3'].some(m=>num((p.cars||{})[m])>0)?p:Object.assign({},p,{colorReq:'',colorQty:0}));   /* 2026-12-02 Nicole：賓士等非特斯拉方案不列「指定顏色」 */
+function quoteMultiBody(x){const CN=['一','二','三'];const P=[x].concat(qAltList(x).slice(0,2).map(a=>Object.assign({},x,{cars:Object.assign({},a.cars),depOverride:''})));   /* 2026-12-02 Nicole：賓士方案也照樣列「指定顏色」(早鳥等優惠免收) */
   const B=P.map(p=>quoteBody(Object.assign({},p,{__alt:1}),'zh').split('\n'));
   const isKm=l=>/^預計流程：|^預估里程：/.test(l),isNote=l=>/^＊|^溫馨提醒/.test(l)||l==='';
   const L0=B[0],ci=L0.findIndex(l=>/^預約車款：/.test(l));
