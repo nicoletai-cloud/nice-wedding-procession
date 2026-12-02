@@ -445,6 +445,7 @@ nav.tabs button{scroll-snap-align:start}
             <label class="f">婚顧窗口<input id="q_vagent" data-b="src.agent" placeholder="例：Demi、Jungle"></label>
             <label class="f">推薦人<input id="q_ref" data-b="src.ref" list="refList" placeholder="例：千千"></label>
             <label class="f">回金 %（留空＝廠商預設）<input type="number" id="q_rate" data-b="src.rate" placeholder="自動"></label>
+            <label class="f">回金固定金額（填了就不用 %）<input type="number" id="q_refFix" data-b="src.refFix" data-num min="0" placeholder="例：5000"></label>   <!-- 2026-12-02 Nicole：NTPTP01 回金 $5,000 給原婚顧 → 可以直接填金額 -->
             <label class="f">單台回金上限（留空＝不限）<input type="number" id="q_refcap" data-b="src.capCar" placeholder="例：1000"></label>
           </div>
           <datalist id="vendorList"></datalist><datalist id="bankList"></datalist><datalist id="refList"></datalist>
@@ -1635,7 +1636,7 @@ function calc(x){
   else if(isMonthly(x))deposit=0;
   else if(S.depMode==='driver'&&dok&&dsum0<dTot)deposit=dTot-dsum0;
   else deposit=ceil100(dTot*num(S.depPct)/100);
-  const planFee=base+ot-disc;let refAmt=Math.round(planFee*refRate(x)/100),refCapTxt='';
+  const planFee=base+ot-disc;let refAmt=(vendorOf(x)&&num(x.src.refFix)>0)?num(x.src.refFix):Math.round(planFee*refRate(x)/100),refCapTxt='';
   /* 2026-11-05 Nicole：單台禮車回金上限（例 $1,000）→ 每台各自算 % 再封頂，明細附說明 */
   {const cap=num(x.src&&x.src.capCar),rt=refRate(x);if(cap>0&&rt>0){let sm=0;const parts=[];MODELS.forEach(m=>{const k=num(x.cars[m]);if(!k)return;const pv=cPrice(m,x.hours).v,each=Math.round(pv*rt/100),c=Math.min(each,cap);sm+=c*k;parts.push(`${MNAME[m]} ${money(pv)}*${rt}%=${money(each)}${each>cap?`→上限 ${money(cap)}`:''}${k>1?` ×${k}=${money(c*k)}`:''}`)});if(sm<refAmt){refAmt=sm;refCapTxt=`單台禮車回金上限 ${money(cap)}：`+parts.join('、')}}}
   const mon=isMonthly(x);const onsite=red+cane;const bill=total-onsite;
@@ -1646,7 +1647,7 @@ function calcBus(x){const n=busN(x),base=busRows(x).reduce((a,l)=>a+num(l.q)*num
   const pre=base+extras-disc,tax=x.invoice?Math.round(pre*0.05):0,total=pre+tax;
   const mon=isMonthly(x),dTot=total-sumX(x,lateX(x));let deposit;
   if(x.depOverride!==''&&x.depOverride!=null)deposit=num(x.depOverride);else if(mon)deposit=0;else deposit=dTot;
-  const planFee=base-disc,refAmt=Math.round(planFee*refRate(x)/100),onsite=0,bill=total,dsum=num(x.busCost),dok=dsum>0;
+  const planFee=base-disc,refAmt=(vendorOf(x)&&num(x.src.refFix)>0)?num(x.src.refFix):Math.round(planFee*refRate(x)/100),onsite=0,bill=total,dsum=num(x.busCost),dok=dsum>0;
   return{colorAdd,planFee,refAmt,mon,onsite,bill,vb:null,n,b:null,eh:0,miss:[],base,listBase:base,ot,zone,cane,deco,extras,red,disc,tax,total,deposit,balance:mon?onsite:total-deposit,rent:total,dsum,dok,bus:true}}
 
 /* 2026-10-20 尾款有加時：寫成「$11,000+加時 1HR $1,200+$800*2=$13,800」 */
