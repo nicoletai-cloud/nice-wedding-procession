@@ -1738,7 +1738,7 @@ function qRef(x,body){if(!x||x.sample)return'';const c=findCode(x);if(!c)return'
 /* 2026-11-12 Nicole：報價的括號一律半形 ( ) */
 function lang_q(b){return /見積|お見積/.test(String(b||''))?'ja':'zh'}
 function qHalf(t,lang){return lang==='ja'?t:String(t||'').replace(/（/g,'(').replace(/）/g,')')}
-function quoteBody(x,lang){return qHalf(quoteBody0(x,lang),lang).replace(/\s*\(\d{4}\s*-\s*\d{4}\)/g,'')}   /* 2026-12-02 Nicole：報價單車款都不要寫年份 */
+function quoteBody(x,lang){return qHalf(quoteBody0(x,lang),lang).replace(/\s*\(\d{4}\s*-\s*\d{4}\)/g,'').replace(/[（]/g,'(').replace(/[）]/g,')').replace(/\(改\)/g,'(改款)').replace(/\b([A-Z]\d{2,3}[A-Z]?)\s*改(?!款)/g,'$1(改款)')}   /* 2026-12-02 Nicole：報價單車款都不要寫年份；(改) 寫成 (改款)；括弧一律半形 */
 function quoteBody0(x,lang){if(x&&x.bus)return busQuote(x,lang);if(lang==='zh'&&!x.__alt&&qAltList(x).length)return quoteMultiBody(x);   /* 2026-10-28 Nicole：遊覽車接駁單 */
  const r=calc(x),f=feeLines(x,lang);const rt=routeLine(x,lang),tk=num(x.tripKm),zb=num(S.zBase||35),zr=num(S.zRate||500),zu=num(S.zRound)||0,oneWay=+x.hours===0;
  const kmL=lang==='en'?[rt?`Route: ${rt}`:'',tk?`Estimated distance: approx. ${tk} km`:'']:lang==='ja'?[rt?`ルート：${rt}`:'',tk?`予想走行距離：約 ${tk}km`:'']:[rt?`預計流程：${rt}`:'',tk?`預估里程：約 ${tk} 公里`:''];
