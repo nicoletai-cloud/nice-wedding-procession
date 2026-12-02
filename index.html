@@ -4033,12 +4033,14 @@ function showTab(name){if(name==='couple')name='contract';if(name==='dispatch')n
   document.querySelectorAll('section.tab').forEach(s=>s.hidden=s.id!=='tab-'+name);{const z=$('delZone');if(z)z.hidden=name==='settings'||name==='refs';const b=$('btnDel');if(b&&delStep){delStep=0;clearTimeout(delTimer);b.textContent='🗑 刪除此訂單';$('delHint').textContent=''}}try{sessionStorage.setItem('nwcw_tab',name)}catch(_){}}
 
 /* ---------- 關鍵字搜尋：單號、客人名稱、新人、電話、地址、婚顧／廠商、備註…（空白分開可多個關鍵字） ---------- */
-(function(){const inp=$('kwQ'),box=$('kwResults');if(!inp||!box)return;let shown=[],act=-1,kwF='valid';
+(function(){const inp=$('kwQ'),box=$('kwResults');if(!inp||!box)return;let shown=[],act=-1,kwF='valid',kwAuto=false;
   const hay=x=>JSON.stringify(x).toLowerCase()+' '+String(tripCode(x)+' '+orderNo(x)).toLowerCase();
   function render(){const terms=inp.value.trim().toLowerCase().split(/\s+/).filter(Boolean),dOn=drOn('kw');if(!terms.length&&!dOn){box.hidden=true;return}
     const base=Object.values(DB.orders).filter(x=>!x.sample&&drIn('kw',x)),grp=x=>{const st=stageOf(x);return st==='lost'?'lost':st==='inq'?'inq':'valid'};   /* 2026-10-20 預設只列有效訂單；詢價中、訂單流失另外篩選 */
     const KF=[['valid','有效訂單'],['inq','詢價中'],['lost','訂單流失'],['all','全部']],kc={valid:0,inq:0,lost:0,all:base.length};base.forEach(x=>kc[grp(x)]++);
-    shown=base.filter(x=>kwF==='all'||grp(x)===kwF).filter(x=>{const h=hay(x),hd=h.replace(/[\s-]/g,'');return terms.every(t=>{const td=t.replace(/[\s-]/g,'');return h.includes(t)||(/^\d{3,}$/.test(td)&&hd.includes(td))})})
+    const hit=x=>{const h=hay(x),hd=h.replace(/[\s-]/g,'');return terms.every(t=>{const td=t.replace(/[\s-]/g,'');return h.includes(t)||(/^\d{3,}$/.test(td)&&hd.includes(td))})};
+    if(terms.length&&kwF==='valid'&&!base.some(x=>grp(x)==='valid'&&hit(x))&&base.some(hit)){kwF='all';kwAuto=true}   /* 2026-12-02 Nicole：搜「書書」找不到（她在詢價中）→ 有效訂單沒有符合時，自動改列全部 */
+    shown=base.filter(x=>kwF==='all'||grp(x)===kwF).filter(hit)
       .sort((a,b)=>dOn?String(a.date||'').localeCompare(String(b.date||''))||String(orderNo(a)).localeCompare(String(orderNo(b))):String(b.date||'').localeCompare(String(a.date||'')));
     const tot=shown.length;shown=shown.slice(0,dOn?200:20);
     box.innerHTML=(dOn?`<div class="kw-head">用車日 ${esc(drLabel('kw'))}${terms.length?'＋關鍵字':''}：共 ${tot} 趟${tot>shown.length?'（只列前 '+shown.length+' 趟）':''}</div>`:'')+`<div class="kw-head" style="display:flex;gap:6px;flex-wrap:wrap">${KF.map(([k,l])=>`<span role="button" data-kwf="${k}" style="cursor:pointer;padding:2px 10px;border-radius:999px;border:1px solid var(--line);${kwF===k?'background:#A7804F;color:#fff;border-color:#A7804F':''}">${l} ${kc[k]}</span>`).join('')}</div>`+(shown.length?shown.map((x,i)=>{const c=x.c||{},v=(x.src&&x.src.vendor)||'',st=STAGE_LABEL[stageOf(x)]||'';
@@ -4051,7 +4053,7 @@ function showTab(name){if(name==='couple')name='contract';if(name==='dispatch')n
   $('kwDateShow').addEventListener('click',e=>{e.preventDefault();dPop.hidden=true;act=-1;render()});
   document.addEventListener('mousedown',e=>{if(!dPop.hidden&&!e.target.closest('.kw-date'))dPop.hidden=true;if(!box.hidden&&!e.target.closest('.kw-search')&&!e.target.closest('.kw-date')&&document.activeElement!==inp)box.hidden=true});
   function open(x){box.hidden=true;inp.blur();o=x;save();loadOrder();autoTab(o);try{window.scrollTo(0,0)}catch(e){}}
-  inp.addEventListener('input',e=>{if(e.inputType==='insertFromPaste'&&kwCodeOpen(inp.value)){inp.value='';box.hidden=true;inp.blur();return}act=-1;render()});inp.addEventListener('focus',()=>{if(inp.value.trim()||drOn('kw'))render()});
+  inp.addEventListener('input',e=>{if(e.inputType==='insertFromPaste'&&kwCodeOpen(inp.value)){inp.value='';box.hidden=true;inp.blur();return}act=-1;if(kwAuto){kwF='valid';kwAuto=false}render()});inp.addEventListener('focus',()=>{if(inp.value.trim()||drOn('kw'))render()});
   inp.addEventListener('blur',()=>setTimeout(()=>{box.hidden=true},200));
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&act<0&&kwCodeOpen(inp.value)){e.preventDefault();inp.value='';box.hidden=true;inp.blur();return}if(box.hidden||!shown.length)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+shown.length)%shown.length;render()}else if(e.key==='Enter'){e.preventDefault();open(shown[act>=0?act:0])}else if(e.key==='Escape')box.hidden=true});
   box.addEventListener('mousedown',e=>{{const f=e.target.closest('[data-kwf]');if(f){e.preventDefault();kwF=f.dataset.kwf;act=-1;render();return}}const c=e.target.closest('[data-call]');if(c){e.preventDefault();const x=shown[+c.dataset.call];if(x){const t=Date.now();x.callAt=t;x.updated=t;DB.orders[x.id]=x;if(o&&o.id===x.id){o.callAt=t;o.updated=t}store('nwcw_orders',DB);pushSync();try{renderAll()}catch(_){}render();toast('已記錄：'+tripCode(x)+' 主禮車司機已聯絡新人')}return}
