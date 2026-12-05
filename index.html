@@ -1226,8 +1226,10 @@ nav.tabs button{scroll-snap-align:start}
 <script>
 (function(){
 'use strict';
-let MODELS=[],MNAME={},MABBR={},MBRAND={};
-function rebuildModels(){MODELS=S.models.map(m=>m.id);MNAME={};MABBR={};MBRAND={};S.models.forEach(m=>{MNAME[m.id]=m.name;MABBR[m.id]=m.abbr||m.name;MBRAND[m.id]=m.brand||''})}
+let MODELS=[],MNAME={},MNAMEF={},MABBR={},MBRAND={};
+/* 2026-12-05 Nicole：車款年份只在報價圖、官網需要，系統其他地方（確認單、派車單、合約、訊息）一律不顯示年份；MNAMEF＝設定裡的完整名稱（含年份），只拿來比對 */
+const noYr=n=>String(n||'').replace(/\s*[（(]\s*(?:19|20)\d{2}(?:\s*[-–~～至]\s*(?:(?:19|20)?\d{2}|今))?\s*[)）]/g,'').trim();
+function rebuildModels(){MODELS=S.models.map(m=>m.id);MNAME={};MNAMEF={};MABBR={};MBRAND={};S.models.forEach(m=>{MNAMEF[m.id]=m.name;MNAME[m.id]=noYr(m.name);MABBR[m.id]=noYr(m.abbr||m.name);MBRAND[m.id]=m.brand||''})}
 const MK=['price','p2','short','p1','ptrip','ot','seats'],DK=['h1','h15','h2','h3','ot05','ot15','ot1','trip','tripOt'];
 const ROLES=['前導車','主禮車','伴娘車','親友車','其他'];
 const ROLE_EN={'前導車':'Lead car','主禮車':'Main bridal car','伴娘車':'Bridesmaid car','親友車':'Family car','其他':'Car'};
@@ -1815,7 +1817,7 @@ function fleetOf(x){const want=expandCars(x);const cur=x.fleet||[];const pool=cu
   return out.sort((a,b)=>ord(a.role)-ord(b.role))}
 /* 升等：只列出比原車款價格高的車款 */
 function upOptions(f){const base=num(S.price[f.m]),cur=String(f.up||'').trim();const L=S.models.filter(m=>m.id!==f.m&&num(S.price[m.id])>base).sort((a,b)=>num(S.price[a.id])-num(S.price[b.id]));
-  return '<option value="">不升等</option>'+L.map(m=>`<option value="${esc(m.name)}"${cur===m.name?' selected':''}>${esc(m.name)}</option>`).join('')+(cur&&!L.some(m=>m.name===cur)?`<option value="${esc(cur)}" selected>${esc(cur)}</option>`:'')+'<option value="__custom">其他車款（自己輸入）…</option>'}
+  return '<option value="">不升等</option>'+L.map(m=>`<option value="${esc(m.name)}"${cur===m.name?' selected':''}>${esc(noYr(m.name))}</option>`).join('')+(cur&&!L.some(m=>m.name===cur)?`<option value="${esc(cur)}" selected>${esc(noYr(cur))}</option>`:'')+'<option value="__custom">其他車款（自己輸入）…</option>'}
 /* 2026-10-20 Nicole：升等的車款不在清單（例：BMW G30）→ 選「其他車款」自己輸入 */
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!/\.up$/.test(t.dataset.fl||'')||t.value!=='__custom')return;const i=+t.dataset.fl.split('.')[0],f=(o&&o.fleet||[])[i];const v=(prompt('升等為哪個車款？（例：BMW G30 530i）',f&&f.up||'')||'').trim();
   if(!v){t.value=f&&f.up||'';e.stopImmediatePropagation();return}const op=document.createElement('option');op.value=v;op.textContent=v;t.insertBefore(op,t.lastElementChild);t.value=v},true);
@@ -1936,7 +1938,7 @@ function memoModel(x,who,lang){const t=MT[lang],r=calc(x),c=x.c,ld=lead(x)||{};
   const p=dparts(x.date);
   const zn=lang==='zh'&&zodNeed(x);
   const fwf=fleetWithFriends(x),nCar=fwf.filter(f=>!f.friend).length;   /* 2026-11-20 Nicole：三台車寫前導車、主禮車、伴娘車；超過三台，第三台起依車序寫「第三台、第四台…」 */
-  const fleet=fwf.map((f,_,__,ci=(f.friend?0:fwf.filter(z=>!z.friend).indexOf(f)+1))=>f.friend?{friend:true,role:lang==='zh'?f.role:roleName('親友車',lang),plate:roleName('親友車',lang),driver:'',car:'',spec:'',phone:''}:({role:lang==='zh'&&nCar>3&&f.role==='伴娘車'&&ci>=3?`第${ZHN[ci]}台`:roleName(f.role,lang),plate:f.plate,emg:who==='drv'?emgLine(f):'',driver:(f.driver||'')+(f.lead?' '+t.lead:'')+(zn&&f.driver?(zodOfF(f)?` / 肖：${zodOfF(f)}`:(who==='drv'?' / 肖：未填':'')):''),car:(f.up||'').trim()&&f.up.trim()!==MNAME[f.m]?`${f.up.trim()}(升等)`:MNAME[f.m],spec:`${colorName(f.color||'',lang)} ${t.seats(f.seats||S.seats[f.m])}`.trim(),phone:ph(f.phone)}));
+  const fleet=fwf.map((f,_,__,ci=(f.friend?0:fwf.filter(z=>!z.friend).indexOf(f)+1))=>f.friend?{friend:true,role:lang==='zh'?f.role:roleName('親友車',lang),plate:roleName('親友車',lang),driver:'',car:'',spec:'',phone:''}:({role:lang==='zh'&&nCar>3&&f.role==='伴娘車'&&ci>=3?`第${ZHN[ci]}台`:roleName(f.role,lang),plate:f.plate,emg:who==='drv'?emgLine(f):'',driver:(f.driver||'')+(f.lead?' '+t.lead:'')+(zn&&f.driver?(zodOfF(f)?` / 肖：${zodOfF(f)}`:(who==='drv'?' / 肖：未填':'')):''),car:noYr(f.up)&&noYr(f.up)!==MNAME[f.m]?`${noYr(f.up)}(升等)`:MNAME[f.m],spec:`${colorName(f.color||'',lang)} ${t.seats(f.seats||S.seats[f.m])}`.trim(),phone:ph(f.phone)}));
   let pts=points(x).filter(pt=>pt.addr).map(pt=>({k:pt.k,title:lang==='zh'&&String((c[ptField(pt.k)+'T'])||'').trim()?String(c[ptField(pt.k)+'T']).trim():pt.k==='A'?t.meet:pt.k==='B'?t.wed:t.other,   /* 2026-10-20 地點類型可選 */addr:noFloor(pt.addr),label:pt.label,map:pt.map}));
   {/* 2026-10-20 Nicole：地址待定、或流程沒用到的地點不列出（例：繞圈單 B 待定） */const pk=(String(x.path||'')+' '+(x.flow||[]).map(f=>f&&f.seg||'').join(' ')).toUpperCase().match(/\b[A-Z]\b/g)||[];   /* 2026-10-21 Nicole：流程分段用到的地點也要列（例：前導車 B - C，流程代號沒寫 B） */pts=pts.filter(p=>p.k==='A'||(!/^(待定|未定|待確認|待補|[-—－])$/.test(String(p.addr).trim())&&(!pk.length||pk.includes(p.k))))}
   {/* 2026-10-19 A、B 同一地點：只列「A. 集合地點：地址(地點名稱)」，不寫男方家／女方家 */const nz=v=>String(v||'').replace(/[\s　]/g,'').replace(/[（]/g,'(').replace(/[）]/g,')').replace(/臺/g,'台'),A=pts.find(p=>p.k==='A'),B=pts.find(p=>p.k==='B');
@@ -2248,7 +2250,7 @@ function copyLgMsg(){const el=$('lgMsg'),after=()=>{toast('已複製開場訊息
   lgMsgReady().then(t=>{copy(t,el);after()},e=>toast(e.message))}
 function drvLinkText(du){return ['提供行程及注意事項：',du,'','感謝大家的支援，','雖然大部分的人都不是第一次出任務了，','但為了讓客人有一致的服務體驗，','請每一位詳細閱讀以下教案內容：',(S.lessonUrl||'（請到「價目設定」填司機教案網址）')+' (請勿外傳)','',
   '* 左上角點選三條線後有每一個職責需要留意的內容，請務必詳讀。','* 負責人可點選綠色按鈕複製發文模板。','* 內容會持續更新，請務必每次任務前都詳細閱讀。','* 詳讀完畢請在此回覆。'].join('\n')}
-function upText(x){const g={};(x.fleet||[]).forEach(f=>{const u=(f.up||'').trim();if(u&&u!==MNAME[f.m])(g[u]=g[u]||[]).push(f.role)});const k=Object.keys(g);if(!k.length)return '';
+function upText(x){const g={};(x.fleet||[]).forEach(f=>{const u=noYr(f.up);if(u&&u!==MNAME[f.m])(g[u]=g[u]||[]).push(f.role)});const k=Object.keys(g);if(!k.length)return '';
   return '\n\n'+k.map(u=>`${[...new Set(g[u])].join('、')}有幫您升等為 ${u}`).join('；')+'，再請幫我們多多推薦喔！'}
 document.addEventListener('change',e=>{if(!e.target||e.target.id!=='drvNoPay'||!o)return;const u=String((o.memoLinks||{}).drv||''),v=e.target.checked?u+(u.indexOf('?')>=0?'&':'?')+'np=1':u;const a=$('drvNpOpen'),b=$('drvNpCopy');if(a)a.href=v;if(b)b.dataset.copytext=v;toast(e.target.checked?'已切換成不含款項的分享版連結':'已切回完整派車單連結')});
 function renderMemoLinks(){const L=o.memoLinks||{};const row=(k,label)=>L[k]?`<div><span>${label}</span><span class="row" style="gap:6px"><a href="${esc(L[k])}" target="_blank" rel="noopener">開啟</a><button class="btn sm" data-copytext="${esc(L[k])}">複製連結</button></span></div>`:'';
@@ -2949,7 +2951,7 @@ function meetPlace(c){const h=hotelName(c);if(h)return h;const a=String(c.meet||
 function meetCounty(c){for(const v of [c.meet,c.wed]){const k=countyOf(String(v||''));if(k)return k}return ''}
 function lgName(x){const c=x.c||{},p=dparts(x.date);if(String(x.date||'')>='2026-10-26'){const g=String(c.groom||c.bride||'').trim();return [p?p.m+'/'+p.d:'',meetCounty(c)||meetPlace(c),g,tripCode(x)].filter(Boolean).join(' ')}return [p?p.m+'/'+p.d:'',meetPlace(c),tripCode(x)].filter(Boolean).join(' ')}
 function lgMsg(x){const c=x.c,p=dparts(x.date),L=x.memoLinks||{},ld=lead(x)||{};
-  const cars=x.fleet.map(f=>[`${f.role}｜${(f.up||'').trim()&&f.up.trim()!==MNAME[f.m]?f.up.trim()+'(升等)':MNAME[f.m]} ${f.color||''}｜${f.plate||'—'}`,`　${f.driver||'（未派）'}${f.lead?'（負責人）':''} ${ph(f.phone)}`.trimEnd(),f.emg?`　緊急聯絡：${ph(f.emg)}`:''].filter(Boolean).join('\n'));
+  const cars=x.fleet.map(f=>[`${f.role}｜${noYr(f.up)&&noYr(f.up)!==MNAME[f.m]?noYr(f.up)+'(升等)':MNAME[f.m]} ${f.color||''}｜${f.plate||'—'}`,`　${f.driver||'（未派）'}${f.lead?'（負責人）':''} ${ph(f.phone)}`.trimEnd(),f.emg?`　緊急聯絡：${ph(f.emg)}`:''].filter(Boolean).join('\n'));
   /* 2026-10-20 Nicole：群組訊息改成精簡版（行程＋負責人＋回覆收到） */
   return [`提供行程及注意事項：${L.drv||'（按「複製訊息」會自動產生連結）'}`,`本次任務由 @${ld.driver||'負責人'} 主責，請全力配合`,'','請大家看完派車單回覆「收到」，當天出發前在群組報到，謝謝！'].join('\n')}
 function ttMemo(x){if(x.partner)return [`同業單：${x.partner.co||''}`,`訂單編號：${orderNo(x)}`,'',x.partner.raw||''].join('\n');return [quoteText(x,'zh'),'',`訂單編號：${orderNo(x)}`,`合約：${x.driveFolder||'（合約尚未存到 Drive，存檔後會自動帶入連結）'}`].join('\n')}
@@ -3325,7 +3327,7 @@ function renderAll(){try{if(o&&o.fleet)lead(o)}catch(_){}try{renderOrderBotSt()}
   $('sampleBar').hidden=!o.sample;renderOrderSel()}
 function comboText(cars){return MODELS.filter(m=>num(cars[m])>0).map(m=>MABBR[m]+(num(cars[m])>1?'*'+num(cars[m]):'')).join('+')}
 function parseCombo(t){const cars={};String(t).split(/[+＋]/).forEach(p=>{const m=p.trim().match(/^(.+?)(?:\s*[*×xX]\s*(\d+))?$/);if(!m)return;const key=m[1].trim().toLowerCase();
-  const id=MODELS.find(x=>MABBR[x].toLowerCase()===key)||MODELS.find(x=>MNAME[x].toLowerCase()===key);if(id)cars[id]=(cars[id]||0)+(m[2]?+m[2]:1)});return cars}
+  const id=MODELS.find(x=>MABBR[x].toLowerCase()===key)||MODELS.find(x=>MNAME[x].toLowerCase()===key||String(MNAMEF[x]||'').toLowerCase()===key);if(id)cars[id]=(cars[id]||0)+(m[2]?+m[2]:1)});return cars}
 function renderPriceSettings(){const ip=(g,m,k)=>{const v=k?S[g][m][k]:S[g][m];return `<td><input type="number" data-p="${g}.${m}${k?'.'+k:''}" id="sp_${g}_${m}${k||''}" value="${blank(v)?'':v}" placeholder="—"></td>`};
   $('priceBody').innerHTML=S.models.map((md,i)=>{const m=md.id;return `<tr><td><input data-mm="${i}.name" id="mm_n${i}" value="${esc(md.name)}"></td><td><input data-mm="${i}.brand" id="mm_b${i}" value="${esc(md.brand)}" style="min-width:80px"></td><td><input data-mm="${i}.abbr" id="mm_a${i}" value="${esc(md.abbr)}" style="min-width:70px"></td>${ip('seats',m)}
     ${['price','p2','short','p1','ptrip','ot'].map(k=>ip(k,m)).join('')}${DK.map(k=>ip('dp',m,k)).join('')}<td><button class="btn sm danger" data-mdel="${i}">刪除</button></td></tr>`}).join('');
@@ -3395,7 +3397,7 @@ const QSNAP_K=['cars','hours','km','zones','zoneName','tripKm','colorReq','color
 function qSnap(x){const r={};QSNAP_K.forEach(k=>{if(x[k]!==undefined)r[k]=JSON.parse(JSON.stringify(x[k]))});return r}
 function qParseCars(t){const m=String(t||'').match(/預約車款：([^\n]+)/);if(!m)return null;const N={'一':1,'兩':2,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10};const cars={};MODELS.forEach(k=>cars[k]=0);let ok=0;
   m[1].split(/[、,，]/).forEach(p=>{p=p.trim();const q=p.match(/\s*(?:([一兩二三四五六七八九十])台|[×x*]\s*(\d+)|(\d+)\s*台)\s*$/);const n=q?(q[1]?N[q[1]]:+(q[2]||q[3])):1;const nm=(q?p.slice(0,q.index):p).trim().toLowerCase();if(!nm)return;
-    const hit=MODELS.find(k=>String(MNAME[k]||'').toLowerCase()===nm)||MODELS.find(k=>{const a=String(MNAME[k]||'').toLowerCase();return a.endsWith(' '+nm)||nm.endsWith(a)})||MODELS.find(k=>String(MABBR[k]||'').toLowerCase()===nm);if(hit){cars[hit]+=n;ok++}});return ok?cars:null}
+    const hit=MODELS.find(k=>String(MNAME[k]||'').toLowerCase()===nm||String(MNAMEF[k]||'').toLowerCase()===nm)||MODELS.find(k=>{const a=String(MNAME[k]||'').toLowerCase();return a.endsWith(' '+nm)||nm.endsWith(a)})||MODELS.find(k=>String(MABBR[k]||'').toLowerCase()===nm);if(hit){cars[hit]+=n;ok++}});return ok?cars:null}
 
 /* 2026-11-18 Nicole：客人反映付款連結訂金金額不對（訂單車款事後被改，付款頁用的是當下重算的訂金）。
  * 傳／複製下單訊息時把當時的訂金鎖住（depLock），付款連結一律收這個金額；之後訂單金額變了，這裡會提醒要重傳下單訊息。 */
@@ -4206,7 +4208,7 @@ const nz=s=>String(s||'').toLowerCase().replace(/[\s\-_()（）]/g,'');
 function drvModelOk(d,m){const txt=nz(d.brand+' '+d.model+' '+d.spec);const toks=[MNAME[m],MABBR[m]].map(nz).filter(t=>t.length>=2);return toks.some(t=>txt.includes(t)||txt.includes(t.replace(/^benz|^bmw|^tesla/,'')))}
 function DRV_AREA_(){return {'北部':['基隆','台北','新北','桃園','新竹','宜蘭'],'中部':['苗栗','台中','彰化','南投','雲林'],'南部':['嘉義','台南','高雄','屏東'],'東部':['花蓮','台東']}}
 /* 有選升等就用升等後的車款找司機 */
-function upId(f){const u=String(f.up||'').trim();if(!u)return'';const m=S.models.find(z=>z.name===u||z.abbr===u);return m?m.id:''}
+function upId(f){const u=String(f.up||'').trim();if(!u)return'';const m=S.models.find(z=>z.name===u||z.abbr===u||noYr(z.name)===noYr(u));return m?m.id:''}
 function drvColorOk(d,c){const w=String(c||'').replace(/色/g,'').trim();if(!w)return true;const dc=String(d.color||'');return dc.includes(w)||dc.includes(w[0])}
 /* 禮車助手車卡狀態（後台 drivers 名單帶 wc）：綁定、保險是否在效期 */
 function wcTag(d){const w=d&&d.wc;if(!w)return'';if(!w.bound)return'未綁車卡';if(w.na)return'⛔拒派 '+w.na;   /* 2026-11-27 Nicole：車卡勾沒有強制險／任意險 → 拒派 */
