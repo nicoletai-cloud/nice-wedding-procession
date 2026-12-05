@@ -2662,7 +2662,7 @@ document.addEventListener('input',e=>{const el=e.target;
     if(el.dataset.b==='depOverride')v=el.value===''?'':num(el.value);
     const prevV=getPath(o,el.dataset.b);setPath(o,el.dataset.b,v);o.sample=false;{const xm=el.dataset.b.match(/^extras\.(\d+)\.(a|late)$/);if(xm&&o.extras[+xm[1]])o.extras[+xm[1]].at=Date.now()}if(/^(c\.(meet|wed|o\d+)(L|T|Map|S)?|path)$/.test(el.dataset.b))o.locEditAt=Date.now();
     if(el.dataset.b==='src.vendor'&&v&&!(o.src&&o.src.from)){o.src.from='婚顧／廠商介紹';if($('q_from'))$('q_from').value=o.src.from}
-    if(el.dataset.b==='c.meet'&&!o.cityA&&countyOf(o.c.meet)){o.cityA=countyOf(o.c.meet);$('q_cityA').value=o.cityA}
+    if(el.dataset.b==='c.meet'&&!o.cityA&&countyOf(o.c.meet)){o.cityA=countyOf(o.c.meet);$('q_cityA').value=o.cityA};if((el.dataset.b==='c.meet'||el.dataset.b==='cityA')){try{drvAreaAuto();renderFleet()}catch(_){}}
     if(el.dataset.b==='c.wed'&&!o.cityB&&countyOf(o.c.wed)){o.cityB=countyOf(o.c.wed);$('q_cityB').value=o.cityB}
     if(el.dataset.b==='c.start'&&o.c.start){if(!o.c.gather||o.c.gather===o._autoG||(prevV&&o.c.gather===addMin(prevV,-20))){o.c.gather=addMin(o.c.start,-20);o._autoG=o.c.gather}
       {const h=Math.round((+o.hours||0)*60);if(prevV&&h>0&&o.c.end===addMin(prevV,h))o.c.end=ctEnd(o)}   /* 2026-10-20 開始時間改了：集合時間、結束時間（原本＝開始＋合約時數）、第一段流程時間跟著改 */
@@ -4076,7 +4076,7 @@ function showTab(name){if(name==='couple')name='contract';if(name==='dispatch')n
     const b=e.target.closest('button[data-i]');if(!b)return;e.preventDefault();open(shown[+b.dataset.i])});
   try{const kw=new URLSearchParams(location.search).get('kw');if(kw)setTimeout(()=>{if(!kwCodeOpen(kw)){inp.value=kw;render();inp.focus()}},1200)}catch(_){}   /* 2026-12-02 Nicole：機場系統搜不到時可直接帶關鍵字到禮車系統 */
 })();
-function loadOrder(){if(delStep){delStep=0;clearTimeout(delTimer);const b=$('btnDel');if(b)b.textContent='🗑 刪除此訂單';const h=$('delHint');if(h)h.textContent=''}migrate(o);syncFleet();fillInputs();renderLangs();renderCars();renderFleet();renderFlow();renderAll()}
+function loadOrder(){if(delStep){delStep=0;clearTimeout(delTimer);const b=$('btnDel');if(b)b.textContent='🗑 刪除此訂單';const h=$('delHint');if(h)h.textContent=''}migrate(o);syncFleet();fillInputs();drvAreaAuto();renderLangs();renderCars();renderFleet();renderFlow();renderAll()}
 let pendingOpen=null;
 function openFromHash(){
   try{const m=location.hash.match(/(?:^#|&)open=([^&]+)/);if(m)pendingOpen=decodeURIComponent(m[1])}catch(_){}
@@ -4217,6 +4217,8 @@ document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest
 let DRV=[];try{DRV=JSON.parse(localStorage.getItem('nwcw_drivers')||'[]')}catch(_){DRV=[]}
 const nz=s=>String(s||'').toLowerCase().replace(/[\s\-_()（）]/g,'');
 function drvModelOk(d,m){const txt=nz(d.brand+' '+d.model+' '+d.spec);const toks=[MNAME[m],MABBR[m]].map(nz).filter(t=>t.length>=2);return toks.some(t=>txt.includes(t)||txt.includes(t.replace(/^benz|^bmw|^tesla/,'')))}
+/* 2026-12-05 Nicole：選司機的地區預設＝這張單的集合點縣市，不用一直切換（手動改了就照手動，換單再自動） */
+function drvAreaAuto(){const el=$('drvArea');if(!el||!o)return;const cy=String(o.cityA||countyOf((o.c||{}).meet)||'').replace(/臺/g,'台');if(!cy)return;const M=DRV_AREA_();const r=Object.keys(M).find(k=>M[k].some(n=>cy.includes(n)));if(r)el.value=r}
 function DRV_AREA_(){return {'北部':['基隆','台北','新北','桃園','新竹','宜蘭'],'中部':['苗栗','台中','彰化','南投','雲林'],'南部':['嘉義','台南','高雄','屏東'],'東部':['花蓮','台東']}}
 /* 有選升等就用升等後的車款找司機 */
 function upId(f){const u=String(f.up||'').trim();if(!u)return'';const m=S.models.find(z=>z.name===u||z.abbr===u||noYr(z.name)===noYr(u));return m?m.id:''}
