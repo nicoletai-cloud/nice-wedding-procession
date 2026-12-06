@@ -1441,7 +1441,7 @@ async function doSync(){if(!S.driveUrl&&DEF_S.driveUrl)S.driveUrl=DEF_S.driveUrl
     DB.cur=o.id;store('nwcw_orders',DB);if(cur)loadOrder();else renderOrderSel();try{renderCfFlow()}catch(_){}setTimeout(()=>{cfGeoRun().catch(e=>console.warn(e))},1500);openFromHash();
     try{if(ttDrvSync())upN=true}catch(e){console.warn(e)}   // 2026-10-20 TimeTree 2768：答維正的趟次先存好司機派車單文字
     if(upN)syncAgain=true;
-    const d=new Date();syncStat(`已同步 ${p2(d.getHours())}:${p2(d.getMinutes())}`)}
+    const d=new Date();window.__syncOkAt=Date.now();syncStat(`已同步 ${p2(d.getHours())}:${p2(d.getMinutes())}`)}
   catch(e){syncStat('同步失敗，點我重試');console.warn(e)}finally{syncBusy=false;if(syncAgain){syncAgain=false;pushSync()}}}
 
 /* ---------- helpers ---------- */
@@ -4567,6 +4567,32 @@ let startTab='quote';try{startTab=sessionStorage.getItem('nwcw_tab')||'quote'}ca
 showTab(startTab);setTimeout(markTabs,300);
 {const m=location.hash.match(/setup=([^&]+)/);if(m){try{const v=JSON.parse(decodeURIComponent(m[1]));if(v.u&&v.k){S.driveUrl=v.u;S.driveKey=v.k;store('nwcw_settings',S);renderPriceSettings();toast('已設定同步，正在下載訂單…')}}catch(_){}history.replaceState(null,'',location.pathname)}}
 openFromHash();syncReady=true;doSync();setTimeout(()=>{ibAutoOk=true;try{ibAutoMeta()}catch(_){}try{let n=0;Object.values(DB.orders).forEach(x=>{if(autoSrc(x)){x.updated=Date.now();n++}});if(n){store('nwcw_orders',DB);pushSync();try{renderSrcStats&&renderSrcStats()}catch(_){}}}catch(_){}},25000);
+/* 2026-12-06 Nicole：TimeTree「好好禮車」行事曆有、系統沒有的單（私人 LINE、婚顧、同業直接記在 TimeTree 的）→ 自動建成草稿訂單，標「TimeTree 匯入｜待補資料」。
+   2768 分頁的小程式把未來的 TimeTree 單送到機器人；這裡認領後比對（同日期＋名字／訂單編號），系統沒有才建，建過的不會再建（刪掉也不會回來） */
+const TT_STOP=/^(禮車|婚顧|喜宴|文定|午宴|晚宴|迎娶|黑色|白色|台北|新北|桃園|新竹|苗栗|台中|彰化|南投|雲林|嘉義|台南|高雄|屏東|宜蘭|花蓮|台東|基隆|line|fb|ig)$/i;
+function ttToks(t){const s=String(t||'');const a=(s.match(/[一-鿿]{2,8}/g)||[]).concat(s.match(/[A-Za-z]{3,}/g)||[]);return [...new Set(a)].filter(k=>!TT_STOP.test(k))}
+function ttHas(e){const os=Object.values(DB.orders).filter(x=>!x.sample);if(os.some(x=>x.ttId===e.id))return true;
+  const no=String(e.n||'').match(/\d{8}[A-Z]{2,6}\d{2}|\d{10}/g)||[];if(no.length&&os.some(x=>{try{return no.includes(orderNo(x))}catch(_){return false}}))return true;
+  const same=os.filter(x=>x.date===e.d&&!x.ttId);if(!same.length)return false;const tk=ttToks(e.t);if(!tk.length)return true;
+  return same.some(x=>{const c=x.c||{};const s=JSON.stringify([c.chatName,c.groom,c.bride,c.contact,c.contact2,x.src,x.note]);return tk.some(k=>s.includes(k))})}
+function ttCars(s){const N={'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8};const t=String(s||'').replace(/\s+/g,'');
+  const g=re=>{const m=t.match(re);if(!m)return 0;const n=m[1]||m[2];return n?(+n||N[n]||1):1};
+  return {X:g(/(?:model|M)X(?:[*x×](\d))?(?:([一二兩三四五六七八])台)?/i),'3':g(/(?:model|M)3(?:[*x×](\d))?(?:([一二兩三四五六七八])台)?/i)}}
+let ttBusy=0;
+async function ttImport(){if(ttBusy||!syncReady||!S.driveUrl||!S.driveKey||syncBusy||!window.__syncOkAt)return;ttBusy=1;
+  try{const r=await fetch(S.driveUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:S.driveKey,action:'ttWedClaim'})});const j=await r.json();
+    if(!j||!j.ok||!(j.items||[]).length)return;
+    const today=new Date(Date.now()+8*36e5).toISOString().slice(0,10),made=[];
+    j.items.filter(e=>e&&e.d>=today).sort((a,b)=>a.d<b.d?-1:1).forEach(e=>{if(ttHas(e))return;
+      const x=newOrder(),t=String(e.t||''),n=String(e.n||''),v=/幸福故事館/.test(t+n),peer=/嫁給我|同業/.test(t),k=ttCars(t+' '+n.slice(0,400));
+      Object.assign(x,{date:e.d,ttId:e.id,ttImp:Date.now(),orderedAt:Date.now(),note:'[TimeTree 匯入｜待補資料] '+t+(n?'\n'+n:'')});
+      if(k.X||k['3']){x.cars.X=k.X;x.cars['3']=k['3']}
+      x.c.chatName=t;x.c.channel=peer?'同業':(v?'LINE':'私人LINE');
+      if(v)Object.assign(x.src,{vendor:'幸福故事館',from:'婚顧／廠商介紹',mode:'代訂'});else if(peer)x.src.from='同業';
+      DB.orders[x.id]=x;made.push(e.d.slice(5).replace('-','/')+' '+t)});
+    if(made.length){store('nwcw_orders',DB);pushSync();try{renderAll()}catch(_){}toast('已從 TimeTree 匯入 '+made.length+' 張單（待補資料）：'+made.join('、'))}
+  }catch(e){console.warn('ttImport',e)}finally{ttBusy=0}}
+setTimeout(ttImport,45000);setInterval(ttImport,10*60e3);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')doSync()});
 setInterval(()=>{if(document.visibilityState==='visible')doSync()},60000);
 loadInbox();loadSigned();setInterval(()=>{if(document.visibilityState==='visible'){loadInbox();loadSigned()}},60000);
