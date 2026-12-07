@@ -1665,23 +1665,33 @@ const L={
  en:{within:(h,k)=>`(${h}, within ${k} km)`,ot:'overtime',zone:' dispatch fee',zoneDef:'Cross-region fee',cane:'Sugarcane fee',deco:'Custom hood decoration',red:'Driver red envelope',disc:'Discount',tax:'5% business tax (invoice)',bundle:'package'},
  ja:{within:(h,k)=>`(${h}・${k}km以内)`,ot:'延長',zone:'配車費',zoneDef:'越境配車費',cane:'サトウキビ固定費',deco:'指定ボンネット飾り',red:'ドライバーご祝儀',disc:'割引',tax:'領収書発行 5%営業税',bundle:'プラン'}};
 function mult(unit,q,lang){return q>1?`${money(unit,lang)}×${q} = ${money(unit*q,lang)}`:money(unit,lang)}
-function feeLines(x,lang){if(x&&x.bus)return busFeeLines(x,lang);const t=L[lang],r=calc(x),hl=hrsLabel(x.hours),out=[];const short=x.hours<3;
+/* 2026-12-08 Nicole：報價(qf)的跨區里程費放在該車款同一行「Model 3 $4,000 (3HR 35 公里) / 跨區里程費 $500」；不單列折扣，改寫在合計後「合計=$16,700 (方案優惠$16,500)」。訂單訊息不受影響 */
+function zoneLbl(x,lang){const zc=zoneCross(x),byKm=!(zc*num(S.zRate||500)>=zoneUnitKm(x)&&zc);return lang==='en'?(byKm?`Mileage fee (over ${num(S.zBase||35)} km)`:`Cross-region fee (${zc} region${zc>1?'s':''})`):lang==='ja'?(byKm?`距離料金（${num(S.zBase||35)}km超過分）`:`エリア外料金（${zc}エリア）`):'跨區里程費'}
+function zoneByModel(x,lang){const o={};if(!calc(x).zone)return o;const xo=zoneXOn(x),zl=zoneLbl(x,lang),xl=lang==='en'?`Mileage fee (${money(num(x.zRateX),lang)} per 35 km)`:lang==='ja'?`距離料金（35km ごと ${money(num(x.zRateX),lang)}）`:'跨區里程費';
+  MODELS.forEach(m=>{const q=num(x.cars[m]);if(!q)return;const tsl=isTeslaM(m),u=xo?(tsl?zoneUnit(x):zoneXUnit(x)):(cPrice(m,x.hours).v>=10000?0:zoneUnit(x));if(u>0)o[m]={u,q,l:xo&&!tsl?xl:zl}});return o}
+function qTotal(x,r,lang){const lb=lang==='en'?'Total':'合計',sep=lang==='zh'?'=':' = ';if(!(r.disc>0))return `${lb}${sep}${money(r.total,lang)}`;
+  const o=calc(Object.assign({},x,{discAmt:0})).total;let dn=String(x.discName||'').trim();if(lang==='zh'){dn=dn||'方案優惠';if(!/優惠|折|價|惠/.test(dn))dn+='優惠'}else dn=lang==='en'?'after discount':'割引後';
+  return `${lb}${sep}${money(o,lang)} (${dn}${lang==='zh'?'':' '}${money(r.total,lang)})`}
+function feeLines(x,lang,qf){if(x&&x.bus)return busFeeLines(x,lang);const t=L[lang],r=calc(x),hl=hrsLabel(x.hours),out=[];const short=x.hours<3;
+  const zM=qf?zoneByModel(x,lang):{},zK=Object.keys(zM),zT=e=>` / ${e.l} ${mult(e.u,e.q,lang)}`;let zIn=qf&&zK.length>0;
   const within=t.within(+x.hours>3?hrsLabel(3):hl,num(x.km));
   if(r.eh&&+x.hours>3)out.push(lang==='en'?`${hl} total quote (3HR base + ${r.eh}HR overtime)`:lang==='ja'?`合計 ${hl} のお見積り（基本 3HR＋延長 ${r.eh}HR）`:`以下為 ${hl} 報價（基本 3HR＋加時 ${r.eh}HR）`);
   if(r.b||r.vb!=null){const nm=MODELS.filter(m=>num(x.cars[m])>0).map(m=>MNAME[m]+(num(x.cars[m])>1?'*'+num(x.cars[m]):'')).join(' + ');const bp=r.vb!=null?r.vb:r.b.price;   /* 2026-10-27 廠商配套價（幸福故事館）要顯示配套價，不是一般方案價 */
-    out.push(lang==='zh'?`${comboText(x.cars)}=${money(bp,lang)} ${within}`:`${nm} ${t.bundle} ${money(bp,lang)} ${within}`)}
-  else MODELS.forEach(m=>{const q=num(x.cars[m]);if(q)out.push(`${MNAME[m]} ${mult(cPrice(m,x.hours).v,q,lang)} ${+x.hours===0?(lang==='en'?'(one-way transfer)':lang==='ja'?'(片道送迎)':'(單程接送)'):within}`)});
+    const zG=zIn&&zK.every(m=>zM[m].u===zM[zK[0]].u&&zM[m].l===zM[zK[0]].l)?zT({u:zM[zK[0]].u,l:zM[zK[0]].l,q:zK.reduce((a,m)=>a+zM[m].q,0)}):'';if(!zG)zIn=false;   /* 方案價：各車里程費相同才併在同一行，不同就照舊分行 */
+    out.push((lang==='zh'?`${comboText(x.cars)}=${money(bp,lang)} ${within}`:`${nm} ${t.bundle} ${money(bp,lang)} ${within}`)+zG)}
+  else MODELS.forEach(m=>{const q=num(x.cars[m]);if(q)out.push(`${MNAME[m]} ${mult(cPrice(m,x.hours).v,q,lang)} ${+x.hours===0?(lang==='en'?'(one-way transfer)':lang==='ja'?'(片道送迎)':'(單程接送)'):within}`+(zIn&&zM[m]?zT(zM[m]):''))});
   if(x.colorReq){const a=num(x.colorFee),cq=num(x.colorQty)||r.n,v=vendorOf(x),wv=x.colorWaive==='婚顧'?`${(x.src&&x.src.ref)||(v&&v.name)||'婚顧'}優惠`:(x.colorWaive||'限時優惠');
     if(lang==='zh')out.push(a?`指定${x.colorReq} ${money(a)}*${cq}=${money(a*cq)}${x.colorMode==='add'?'':`(${wv}免收)`}`:`指定${x.colorReq}`);else if(r.colorAdd)out.push(`${lang==='ja'?'指定カラー':'Custom color'} ${mult(a,cq,lang)}`)}
   if(lang==='zh')String(x.promoText||'').split('\n').forEach(l=>{const m=l.split(/[=＝]/);const n=(m[0]||'').trim(),a=num(m[1]);if(n&&a)out.push(`${n} ${money(a)}*${r.n}=${money(a*r.n)}(限時優惠免收)`)});
   if(r.eh)MODELS.forEach(m=>{const q=num(x.cars[m]);if(q)out.push(`${MNAME[m]} ${t.ot} ${r.eh}HR ${mult(num(S.ot[m])*r.eh,q,lang)}`)});
-  if(r.zone){const zc=zoneCross(x),byKm=!(zc*num(S.zRate||500)>=zoneUnitKm(x)&&zc);const zl=lang==='en'?(byKm?`Mileage fee (over ${num(S.zBase||35)} km)`:`Cross-region fee (${zc} region${zc>1?'s':''})`):lang==='ja'?(byKm?`距離料金（${num(S.zBase||35)}km超過分）`:`エリア外料金（${zc}エリア）`):'跨區里程費';   /* 2026-10-24 Nicole：中文報價一律寫「跨區里程費」，不寫跨幾區 */if(zoneXOn(x)){const tn=teslaN(x),on=r.n-tn;if(tn&&zoneUnit(x))out.push(`${zl} ${mult(zoneUnit(x),tn,lang)}`);if(on&&zoneXUnit(x))out.push(`${lang==='en'?`Mileage fee (${money(num(x.zRateX),lang)} per ${35} km)`:lang==='ja'?`距離料金（35km ごと ${money(num(x.zRateX),lang)}）`:'跨區里程費'} ${mult(zoneXUnit(x),on,lang)}`)}else out.push(`${zl} ${mult(zoneUnit(x),r.n-luxN(x),lang)}`)}
+  if(r.zone&&!zIn){const zc=zoneCross(x),byKm=!(zc*num(S.zRate||500)>=zoneUnitKm(x)&&zc);const zl=lang==='en'?(byKm?`Mileage fee (over ${num(S.zBase||35)} km)`:`Cross-region fee (${zc} region${zc>1?'s':''})`):lang==='ja'?(byKm?`距離料金（${num(S.zBase||35)}km超過分）`:`エリア外料金（${zc}エリア）`):'跨區里程費';   /* 2026-10-24 Nicole：中文報價一律寫「跨區里程費」，不寫跨幾區 */if(zoneXOn(x)){const tn=teslaN(x),on=r.n-tn;if(tn&&zoneUnit(x))out.push(`${zl} ${mult(zoneUnit(x),tn,lang)}`);if(on&&zoneXUnit(x))out.push(`${lang==='en'?`Mileage fee (${money(num(x.zRateX),lang)} per ${35} km)`:lang==='ja'?`距離料金（35km ごと ${money(num(x.zRateX),lang)}）`:'跨區里程費'} ${mult(zoneXUnit(x),on,lang)}`)}else out.push(`${zl} ${mult(zoneUnit(x),r.n-luxN(x),lang)}`)}
   if(zoneUnit(x)&&luxN(x)&&!zoneXOn(x)&&lang==='zh')out.push('豪車跨區費另行報價');
   if(r.cane)out.push(`${t.cane} ${mult(num(S.cane),num(x.cane),lang)}`);
   if(r.deco)out.push(`${t.deco}${lang==='zh'?decoTag(x):''} ${money(r.deco,lang)}`);
   x.extras.forEach(e=>{if(num(e.a))out.push(`${e.n||'加項'} ${mult(num(e.a),eQty(e),lang)}`)});
-  if(r.disc)out.push(`${x.discName||t.disc} -${money(r.disc,lang)}`);
-  if(r.tax)out.push(`${t.tax} ${money(r.tax,lang)}`);
+  const qd=qf&&r.disc>0;   /* 報價：折扣寫在合計後面，發票稅照原價算，明細加總＝合計 */
+  if(r.disc&&!qd)out.push(`${x.discName||t.disc} -${money(r.disc,lang)}`);
+  const tx=qd?calc(Object.assign({},x,{discAmt:0})).tax:r.tax;if(tx)out.push(`${t.tax} ${money(tx,lang)}`);
   if(r.red)out.push(`${t.red} ${mult(num(S.red),r.n,lang)}`);
   return out}
 /* 2026-10-28 Nicole：遊覽車接駁單費用明細：大巴 43 人座 $18,000×2 = $36,000 */
@@ -1727,16 +1737,16 @@ function lang_q(b){return /見積|お見積/.test(String(b||''))?'ja':'zh'}
 function qHalf(t,lang){return lang==='ja'?t:String(t||'').replace(/（/g,'(').replace(/）/g,')')}
 function quoteBody(x,lang){return qHalf(quoteBody0(x,lang),lang)}
 function quoteBody0(x,lang){if(x&&x.bus)return busQuote(x,lang);if(lang==='zh'&&!x.__alt&&qAltList(x).length)return quoteMultiBody(x);   /* 2026-10-28 Nicole：遊覽車接駁單 */
- const r=calc(x),f=feeLines(x,lang);const rt=routeLine(x,lang),tk=num(x.tripKm),zb=num(S.zBase||35),zr=num(S.zRate||500),zu=num(S.zRound)||0,oneWay=+x.hours===0;
+ const r=calc(x),f=feeLines(x,lang,1);const rt=routeLine(x,lang),tk=num(x.tripKm),zb=num(S.zBase||35),zr=num(S.zRate||500),zu=num(S.zRound)||0,oneWay=+x.hours===0;
  const kmL=lang==='en'?[rt?`Route: ${rt}`:'',tk?`Estimated distance: approx. ${tk} km`:'']:lang==='ja'?[rt?`ルート：${rt}`:'',tk?`予想走行距離：約 ${tk}km`:'']:[rt?`預計流程：${rt}`:'',tk?`預估里程：約 ${tk} 公里`:''];
  const kmN=oneWay?'':tk&&tk<=zb?(lang==='en'?`* Estimated ${tk} km, within ${zb} km — no mileage fee.`:lang==='ja'?`＊予想走行距離 約${tk}km（${zb}km以内）のため、距離料金はかかりません。`:`＊預估約 ${tk} 公里，在 ${zb} 公里內，不另收里程費`):lang==='en'?`* Includes up to ${zb} km; beyond that, ${money(zr,lang)} per car for every additional ${zb} km (pro-rated${zu?`, rounded up to ${money(zu,lang)}`:''}).`:lang==='ja'?`＊${zb}km以内の料金です。超過分は${zb}kmごとに1台 ${money(zr,lang)}（按分${zu?`、${money(zu,lang)}単位で切り上げ`:''}）。`:`＊用車含 ${zb} 公里內，超過加收里程費用`;const d=x.date?fmtDate(x.date)+(()=>{const p=dparts(x.date);return lang==='en'?` (${WD.en[p.w]})`:`（${WD[lang][p.w]}）`})():(lang==='en'?'TBD':lang==='ja'?'未定':'未定');
- if(lang==='en')return [`[Nice Wedding Car] Quote`,`Date: ${d}`,(+x.hours===0?'Service: one-way transfer':`Hours: ${hrsLabel(x.hours)} (within ${num(x.km)} km)`),`Vehicle(s): ${carsText(x,lang)}`,...kmL,`Charges:`,...f,`Total = ${money(r.total,lang)}`,r.deposit?`Deposit: ${money(r.deposit,lang)} (balance ${money(r.balance,lang)})`:'','',
+ if(lang==='en')return [`[Nice Wedding Car] Quote`,`Date: ${d}`,(+x.hours===0?'Service: one-way transfer':`Hours: ${hrsLabel(x.hours)} (within ${num(x.km)} km)`),`Vehicle(s): ${carsText(x,lang)}`,...kmL,`Charges:`,...f,qTotal(x,r,lang),r.deposit?`Deposit: ${money(r.deposit,lang)} (balance ${money(r.balance,lang)})`:'','',
    kmN,...qNotes(x,'* '),x.invoice?'* Price includes 5% business tax.':'* Cash price; 5% business tax not included.',(+x.hours>0&&+x.hours<3?`* Plans under 3 hours include no buffer time; overtime is charged per 30 minutes: ${otRates(x,lang)}`:`* Overtime starts from the 16th minute, charged per started hour: ${otRates(x,lang)}`),
    r.cane?'':`* Real sugarcane on the roof: ${money(S.cane,lang)}/car (optional)`,`* A driver red envelope of ${money(S.red,lang)}/car is customary.`].filter(s=>s!=='').join('\n');
- if(lang==='ja')return [`【好好禮車】お見積り`,`ご利用日：${d}`,(+x.hours===0?'ご利用内容：片道送迎':`ご利用時間：${hrsLabel(x.hours)}（${num(x.km)}km以内）`),`ご予約車種：${carsText(x,lang)}`,...kmL,`料金明細：`,...f,`合計 = ${money(r.total,lang)}`,r.deposit?`手付金：${money(r.deposit,lang)}（残金 ${money(r.balance,lang)}）`:'','',
+ if(lang==='ja')return [`【好好禮車】お見積り`,`ご利用日：${d}`,(+x.hours===0?'ご利用内容：片道送迎':`ご利用時間：${hrsLabel(x.hours)}（${num(x.km)}km以内）`),`ご予約車種：${carsText(x,lang)}`,...kmL,`料金明細：`,...f,qTotal(x,r,lang),r.deposit?`手付金：${money(r.deposit,lang)}（残金 ${money(r.balance,lang)}）`:'','',
    kmN,...qNotes(x,'＊'),x.invoice?'＊5%営業税込みの金額です。':'＊現金価格です（5%営業税別）。',(+x.hours>0&&+x.hours<3?`＊3時間未満のプランは余裕時間を含まず、延長は30分単位で計算します：${otRates(x,lang)}`:`＊16分目から延長料金が発生し、1時間未満は1時間で計算します：${otRates(x,lang)}`),
    r.cane?'':`＊車の屋根に本物のサトウキビを付ける場合：${money(S.cane,lang)}/台`].filter(s=>s!=='').join('\n');
- return [`【好好禮車 報價】`,`用車日期：${d}`,(+x.hours===0?`用車方式：單程接送`:`用車時數：${hrsLabel(x.hours)}（${num(x.km)} 公里內）`),`預約車款：${carsText(x,lang)}`,...kmL,`費用明細：`,...f,`合計=${money(r.total)}`,r.deposit?`訂金：${money(r.deposit)}（尾款 ${money(r.balance)}）`:'','',kmN,...qNotes(x,'＊'),
+ return [`【好好禮車 報價】`,`用車日期：${d}`,(+x.hours===0?`用車方式：單程接送`:`用車時數：${hrsLabel(x.hours)}（${num(x.km)} 公里內）`),`預約車款：${carsText(x,lang)}`,...kmL,`費用明細：`,...f,qTotal(x,r,lang),r.deposit?`訂金：${money(r.deposit)}（尾款 ${money(r.balance)}）`:'','',kmN,...qNotes(x,'＊'),
    x.invoice?'＊以上含發票 5% 營業稅':'＊以上為現金價，不含發票 5% 營業稅',
    +x.hours===0||!otRates(x,lang)?'':`＊加時 ${otRates(x,lang)}`,
    r.red?'':`＊不含司機紅包 ${money(S.red)}/台`,
