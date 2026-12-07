@@ -1981,7 +1981,12 @@ function memoModel(x,who,lang){const t=MT[lang],r=calc(x),c=x.c,ld=lead(x)||{};
     tips:(t=>t.length?t:(who==='cust'?tipsC(x,lang):TIPS_D))(String((who==='cust'?x.tipsCOv:x.tipsDOv)||'').split('\n').map(z=>z.trim()).filter(Boolean)),   /* 2026-10-20 每張單可以各自改小提醒 */tipsTitle:who==='cust'?t.tipsC:t.tipsD,pay,t}}
 /* 2026-10-20 Nicole：答維正（Vincent）接的禮車趟次要同步到 TimeTree 2768 → 每張單存一份司機派車單純文字（drvText），同步時直接拿 */
 const TT_DRIVERS=['答維正'];
-function ttDrvText(x){if(isPt(x)){const p=x.partner||{};return String(p.drvSheet||'').trim()?p.drvSheet:ptDrvGen(x)}return memoText(memoModel(x,'drv','zh'),false)}
+/* 2026-12-07 Nicole：2768 是 Vincent 自己看的行程，禮車趟次只寫時間和地區（不貼整份派車單、不寫主禮車／前導車）；〔單號 … | 系統同步〕和【已改派】由腳本照舊加 */
+function ttArea(a){a=String(a||'').replace(/^\s*\d{3,6}\s*/,'').replace(/臺/g,'台');const m=a.match(/([^\s\d（）()]{2,3}[市縣])([^\s\d（）()]{1,3}?[區鄉鎮市])?/);if(m)return m[1]+(m[2]||'');const n=a.match(/[（(]([^（）()]+)[）)]\s*$/);return (n?n[1]:a).trim().slice(0,16)}
+function ttDrvText(x){let m=null;try{m=memoModel(x,'drv','zh')}catch(e){console.warn('ttDrvText',orderNo(x),e)}
+  const L=[m?m.dateLine:fmtMDW(x.date,'zh')];if(m&&m.gather)L.push('集合：'+m.gather);
+  const ar=[];(m?m.pts:[]).forEach(p=>{const a=ttArea(p.addr);if(a&&ar[ar.length-1]!==a)ar.push(a)});if(ar.length)L.push('地區：'+ar.join(' → '));
+  const t=L.join('\n');return window.nwcSpace?nwcSpace(t):t}
 function ttDrvSync(){let ch=false;const td=lgToday();Object.values(DB.orders).forEach(x=>{if(x.sample||x.lost||!x.date||x.date<td)return;const on=(x.fleet||[]).some(f=>TT_DRIVERS.some(n=>String(f.driver||'').indexOf(n)>=0));
   if(!on){if(x.drvText){x.drvText='';x.updated=Date.now();ch=true}return}let t='';const keep=o;try{o=x;t=ttDrvText(x)}catch(e){console.warn('drvText',orderNo(x),e)}finally{o=keep}if(t&&t!==x.drvText){x.drvText=t;x.updated=Date.now();ch=true}});
   if(ch)store('nwcw_orders',DB);return ch}
