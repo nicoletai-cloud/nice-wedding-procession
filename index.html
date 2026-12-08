@@ -2681,6 +2681,14 @@ function fillInputs(){try{const z=$('q_ibuid');if(z){const u=o&&o.c&&o.c.ibUid||
   if(document.activeElement!==$('s_vendors'))$('s_vendors').value=(S.vendors||[]).map(v=>`${v.name}=${v.rate}${v.monthly?',月結':''}`).join('\n');try{renderPayAccSet()}catch(e){console.warn(e)}
   if(document.activeElement!==$('s_cc'))$('s_cc').value=Object.entries(S.cc).map(([k,v])=>k+'='+v).join('\n');
   const hs=$('q_hours');if(![...hs.options].some(op=>+op.value===+o.hours)){const op=document.createElement('option');op.value=o.hours;op.textContent=hrsLabel(o.hours);hs.appendChild(op)}hs.value=String(o.hours)}
+/* 2026-12-08 Nicole：用車日期防呆。已經有日期的單，改日期不會一改就存檔；離開日期欄時跳出確認，按「確定」才存，按「取消」還原原本日期 */
+let DATE_PASS=false;
+function dateGuard(e){const t=e.target;if(DATE_PASS||!t||!t.dataset||t.dataset.b!=='date'||!o||!o.date)return;e.stopImmediatePropagation()}
+document.addEventListener('input',dateGuard,true);document.addEventListener('change',dateGuard,true);
+document.addEventListener('focusout',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.b!=='date'||!o||!o.date)return;const old=o.date,v=t.value||'';if(v===old)return;
+  const f=d=>d?d.replace(/-/g,'/'):'（空白）';
+  if(confirm('用車日期要從 '+f(old)+' 改成 '+f(v)+' 嗎？\n\n訂單編號會跟著改。按「確定」才會儲存，按「取消」維持原本日期。')){DATE_PASS=true;try{t.dispatchEvent(new Event('input',{bubbles:true}));t.dispatchEvent(new Event('change',{bubbles:true}))}finally{DATE_PASS=false}toast('用車日期已改成 '+f(v))}
+  else{document.querySelectorAll('[data-b="date"]').forEach(z=>z.value=old);toast('已取消，用車日期維持 '+f(old))}},true);
 document.addEventListener('input',e=>{const el=e.target;
   if(el.dataset.b){let v=el.value;if(el.hasAttribute('data-num'))v=el.value===''?0:num(el.value);if(el.hasAttribute('data-bool'))v=el.value==='1';
     if(el.dataset.b==='depOverride')v=el.value===''?'':num(el.value);
