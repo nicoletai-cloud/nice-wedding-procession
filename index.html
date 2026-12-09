@@ -1579,9 +1579,10 @@ function chName(ch){return ch==='其他'?'私客其他管道':'私人 LINE'}
 /* 2026-10-20 Nicole：訂單清單後面寫目前進度（同業單不寫已出合約） */
 function progLabel(x){const st=stageOf(x);if(x&&x.mergedInto)return '已合併訂單';if(st==='lost'||st==='done')return STAGE_LABEL[st];const noDrv=!(x.fleet||[]).length||x.fleet.some(f=>!String(f.driver||'').trim());
   if(x.partner){const g=x.partner.stage;if(g==='ask')return '同業詢問中';if(g==='held')return '待同業補派單';if(noDrv)return '未派司機';return x.pubAt?'已發派車單':'派車單未發'}
-  if(st!=='ready')return STAGE_LABEL[st]||'';const M=(typeof MEMOS!=='undefined'&&MEMOS[normNo(orderNo(x))])||{};
+  const mon=isMonthly(x)&&(st==='noform'||st==='nocontract');   /* 2026-12-09 nTai：月結單不寫開單未付款／已收訂，寫下一個步驟或「月結」 */
+  if(st!=='ready'&&!mon)return STAGE_LABEL[st]||'';const M=(typeof MEMOS!=='undefined'&&MEMOS[normNo(orderNo(x))])||{};
   if(x.callAt)return '負責人已聯絡新人';if(x.pubAt||M.pub)return '已發派車單';if(x.memoOkAt||M.ok)return '客人已確認確認單';if(x.memoSentAt)return '等客人確認服務確認單';
-  if(noDrv)return '未派司機';if(x.cfDoneAt)return '行前確認已回';if(x.cfSentAt)return '等客人回行前確認';return '已出合約'}
+  if(noDrv)return '未派司機';if(x.cfDoneAt)return '行前確認已回';if(x.cfSentAt)return '等客人回行前確認';return mon?'月結':'已出合約'}
 function selLabel(x){const c=x.c||{},ch=x.partner?'同業 '+(x.partner.co||''):({FB:'fb',IG:'ig','私人LINE':'私人LINE','其他':'私客其他'}[c.channel]||'LINE'),who=x.partner?'':(c.chatName||'');
   const cp=[c.groom,c.bride].filter(Boolean).join('&'),v=vLabel(x),st=x.sample?'範例':progLabel(x);
   return [orderNo(x)+(x.bus?'('+bw(x)+')':''),'('+ch+')'+who,cp+(v?`(${v})`:''),st].filter(t=>t&&t!=='()').join('-')}   /* 2026-10-28 Nicole：遊覽車接駁單標示 */
@@ -3479,7 +3480,7 @@ const TODO_DONE_L={ptask:'確認留車',unpaid:'已收訂金',inq:'已追銷',bu
 function todoDone(ids,k){const f=TODO_DONE[k];if(!f)return 0;const now=Date.now();let n=0;ids.forEach(id=>{const x=(o&&o.id===id)?o:DB.orders[id];if(!x||!tasksOf(x).some(t=>t.k===k))return;f(x);x.updated=now;DB.orders[id]=x;n++});
   if(n){store('nwcw_orders',DB);pushSync();try{renderOrderSel()}catch(_){}try{renderAll()}catch(_){}renderTodo();toast(`已標記完成：${ST[k]}（${n} 張）`)}return n}
 function stageOf(x){if(x.sample)return'sample';if(x.lost)return'lost';const d=daysTo(x);if(d!==null&&d<0)return'done';
-  const ct=x.contractUrl||x.contractDone;if(!x.orderedAt&&!x.paid&&!ct)return'inq';if(!x.paid)return'unpaid';if(!x.formAt&&!ct)return'noform';if(!ct)return'nocontract';return'ready'}
+  const ct=x.contractUrl||x.contractDone;if(!x.orderedAt&&!x.paid&&!ct)return'inq';if(!x.paid&&!isMonthly(x))return'unpaid';if(!x.formAt&&!ct)return'noform';if(!ct)return'nocontract';return'ready'}
 function carKind(x){const used=MODELS.filter(m=>num(x.cars[m])>0);return{lux:used.some(m=>cPrice(m,x.hours).v>=10000),tesla:used.some(m=>((S.models.find(z=>z.id===m)||{}).brand||'')==='Tesla')}}
 function bigDay(x){return!!x.date&&Object.values(DB.orders).filter(y=>!y.sample&&!y.lost&&y.date===x.date).length>=5}
 function headNeed(x,d){const k=carKind(x),R=[],ago=t=>(Date.now()-(+t||0))/DAY,big=bigDay(x);
