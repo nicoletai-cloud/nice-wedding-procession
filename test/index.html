@@ -1173,7 +1173,7 @@ nav.tabs button{scroll-snap-align:start}
     if(C.lg5)q4.appendChild(C.lg5);
     [C.head,C.drvPay,C.findMsg].forEach(function(c){if(c){c.classList.add('noBus');c.style.margin='0';put(c,q4)}});
     [C.pt,C.fleet,C.tt].forEach(function(c){put(c,q4)});
-    if(C.group){C.group.classList.add('noPt');C.group.style.margin='0';put(C.group,q4)}
+    if(C.group){C.group.style.margin='0';put(C.group,q4)}   /* 2026-12-09 Nicole：同業單也要看司機 LINE 群組卡（偵測綁定車卡） */
     while(tf.firstChild)tf.removeChild(tf.firstChild);if(busF)tf.appendChild(busF);tf.appendChild(q4);tf.appendChild(next('memo','行前',['contract','成交']));
     /* 多張單一起找司機 → 「更多」裡的工具視窗 */
     if(C.multi){var mw=document.createElement('div');mw.id='bfModal';mw.hidden=true;mw.setAttribute('style','position:fixed;inset:0;z-index:60;background:rgba(40,30,20,.4);overflow:auto;padding:24px 16px');
@@ -4412,7 +4412,7 @@ function renderPtCard(){try{renderBalHint()}catch(_){}try{renderPtMemo()}catch(e
    <label class="f" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-pt="prepaid" ${p.prepaid?'checked':''} style="width:auto">客人已先匯款給同業（同業要付我）</label>
    ${p.prepaid?`<label class="f">同業應付我<input type="number" data-pt="owe" value="${num(p.owe)||''}" style="width:110px"></label>`:`<label class="f">司機現場收（尾款＋司機禮）<input type="number" data-pt="collect" value="${num(p.collect)||''}" style="width:120px"></label>`}
    <label class="f">我要匯回同業<input type="number" data-pt="remit" value="${num(p.remit)||''}" placeholder="${ptRawRemit(p.raw)?'自動 '+ptRawRemit(p.raw):''}" style="width:110px"></label></div>
-   <div style="margin-top:10px;line-height:1.9">${o.fleet.map(f=>`${esc(f.role||'')}｜${esc(MNAME[f.m]||f.m)} ${esc(f.color||'')}｜同業實拿 ${f.ptAmt!=null?money(f.ptAmt):'—'}｜司機酬勞 ${money(num(payOf(f)))}${f.cane?`（含甘蔗 ${money(num(f.caneFee||ptCaneFee()))}）`:''}｜${esc(f.driver||'（未派）')}`).join('<br>')}</div>
+   <div style="margin-top:10px;line-height:1.9">${o.fleet.map(f=>`${esc(ptRoleName(o,f))}｜${esc(MNAME[f.m]||f.m)} ${esc(f.color||'')}｜同業實拿 ${f.ptAmt!=null?money(f.ptAmt):'—'}｜司機酬勞 ${money(num(payOf(f)))}${f.cane?`（含甘蔗 ${money(num(f.caneFee||ptCaneFee()))}）`:''}｜${esc(f.driver||'（未派）')}`).join('<br>')}</div>
    <div style="margin-top:8px;font-weight:700">司機酬勞合計 ${money(k.pay)}　${p.prepaid?`同業應付我 ${money(k.owe)}`:`司機現場收 ${money(num(p.collect))} → 扣酬勞後交回我 ${money(k.back)}`}　匯回同業 ${money(k.remit)}　<span style="color:#2F6B4F">我的回佣 ${money(k.profit)}</span></div>
    ${p.stage==='ask'?`<div class="row" style="gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><b style="color:#A0453A">🕓 同業詢問中（未付訂）</b><button class="btn sm pri" id="btnPtConfirm">確認留車（轉正式訂單）</button><button class="btn sm" id="btnPtFill">貼上完整派單</button><button class="btn sm" id="btnPtLost">同業沒訂成</button></div>`:p.stage==='held'?`<div class="row" style="gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><b style="color:#A0453A">📌 已留車，還沒收到完整派單</b><button class="btn sm pri" id="btnPtFill">貼上完整派單</button></div>`:`<div class="row" style="gap:8px;align-items:center;margin-top:8px"><button class="btn sm" id="btnPtFill">重新貼派單更新這張</button><span class="hint" style="margin:0">同業改了內容、或辨識錯誤時用；已派的司機會保留</span></div>`}
    ${!(o.fleet||[]).length&&p.raw?`<div class="row" style="gap:8px;align-items:center;margin-top:8px"><b style="color:#A0453A">⚠️ 這張還沒有車款</b><button class="btn sm pri" id="btnPtReparse">從原始派單重新抓車款</button></div>`:''}
