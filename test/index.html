@@ -4381,7 +4381,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.hasAttribute||
 /* 2026-10-20 同業司機派車單：同業原始派單 → 最上面加「★匯回 $X」（尾款－司機酬勞合計），每台車那行加「實拿$酬勞」；其他照同業原文 */
 /* 2026-10-25 Nicole：同業單派車單最下面加司機聯絡資訊（司機、手機、緊急聯絡人電話、車牌、車型、座位），當天找不到人可互相聯絡；機器人半形符號 */
 /* 2026-12-09 Nicole：司機資訊車位名稱 2 台＝前導車、主禮車；3 台＝前導車、主禮車、伴娘車；4 台以上第 3 台起寫第三台、第四台… */
-function ptRoleName(x,f){const all=(x.fleet||[]).filter(Boolean),n=all.length,ci=all.indexOf(f)+1,r=String(f.role||'').trim();return n>3&&ci>=3&&r==='伴娘車'&&!ptAccomp(x)?`第${ZHN[ci]||ci}台`:r}
+function ptRoleName(x,f){const all=(x.fleet||[]).filter(Boolean),n=all.length,ci=all.indexOf(f)+1,r=String(f.role||'').trim();return n>3&&ci>=3&&r==='伴娘車'&&!(typeof ptAccomp==='function'&&ptAccomp(x))?`第${ZHN[ci]||ci}台`:r}
 function ptDrvContacts(x){const fl=(x.fleet||[]).filter(f=>f&&String(f.driver||'').trim());if(!fl.length)return '';
   /* 2026-11-19 Nicole：有親友車時照車序列出：第 1 車前導車 親友車、第 2 車主禮車 親友車，我們的車從第 3 台開始排 */
   const hasFr=frList(x).length>0,seq=hasFr?fleetWithFriends(x):null,ord=hasFr?seq:fl,ld=fl.find(f=>f.lead);   /* 2026-11-19 Nicole：同業司機資訊一律照車序、每台標車位（前導車、主禮車…），負責人寫在最上面 */
