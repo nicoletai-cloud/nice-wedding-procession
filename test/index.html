@@ -3700,7 +3700,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   const ex=String((S.annTpl||{})[k]||'').trim();if(ex&&ex!==t&&!confirm('「'+k+'」已經有模板，要用目前的內容取代嗎？'))return;
   S.annTpl=Object.assign({},S.annTpl||{},{[k]:t});saveS();renderAnnTpl();$('annTpl').value=k;$('annTplMsg').textContent='已存成「'+k+'」模板（日期可改成 {日期}，之後會自動帶入）';toast('已存成模板：'+k)});
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='annText'){try{localStorage.setItem('nwcw_ann_draft',e.target.value)}catch(_){}const b=$('btnAnnSend');b.dataset.arm='';annBtn()}});
-function lgOk(x){return x&&!x.sample&&!x.lost&&!!x.date&&!!(x.paid||x.partner)}
+function lgOk(x){return x&&!x.sample&&!x.lost&&!!x.date&&!!(x.paid||x.partner||isMonthly(x))}   /* 2026-12-09 月結單（幸福故事館）不收訂，視同已收訂 */
 function lgToday(){const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
 function lgPending(){const t=lgToday(),m={};Object.values(DB.orders).forEach(x=>{if(lgOk(x)&&x.date>=t&&!x.lgAt)m[x.date]=(m[x.date]||0)+1});return m}
 function openLg(d){Object.keys(LGST).forEach(k=>delete LGST[k]);try{if(!DRV.length)loadDrivers()}catch(_){}const ds=Object.keys(lgPending()).sort();$('lgDate').value=d||ds[0]||lgToday();$('lgModal').hidden=false;renderLg()}
