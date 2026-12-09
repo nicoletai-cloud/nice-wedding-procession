@@ -2478,7 +2478,7 @@ function askChoice(title,msg,btns){return new Promise(res=>{const w=document.cre
 async function memoPush(){if(!S.driveUrl||!S.driveKey){toast('還沒設定機器人連線');return}
   if(memoAgentCase(o)&&!memoHasLine(o)){memoLinkCopy(u=>memoAgentMsg(o,u));return}   /* 2026-11-05 Nicole：婚顧的單，系統有對方的 LINE（行前確認用 LINE 登入填）就用官方 LINE 傳；沒有才改成複製給婚顧的訊息 */let r=calc(o);
   const qh=(h=>h<10||h>=22)(new Date().getHours());
-  if(!confirm(`要傳禮車服務確認單給客人核對嗎？${qh?'\n\n🕙 現在是 22:00–10:00，按確定後系統會在 10:00 才傳給客人（不打擾客人休息）':''}\n\n客人會看到整份確認單，並選擇尾款付款方式：\n・用車當天付現金 ${money(r.balance)}（尾款＋司機禮）\n・提前匯款（最晚用車前一天）\n\n（傳之前請先確認「行前」頁的確認單內容都是最新的）`))return;
+  if(!confirm(`要傳禮車服務確認單給客人核對嗎？${qh?'\n\n🕙 現在是 22:00–10:00，按確定後系統會在 10:00 才傳給客人（不打擾客人休息）':''}\n\n${r.mon?`客人會看到整份確認單並按確認（月結單不用選尾款付款方式）：\n・${r.onsite?`用車當天只收 ${money(r.onsite)}（${[r.red?'司機禮':'',r.cane?'甘蔗固定費':''].filter(Boolean).join('＋')}）`:'用車當天不用收款'}\n\n`:`客人會看到整份確認單，並選擇尾款付款方式：\n・用車當天付現金 ${money(r.balance)}（尾款＋司機禮）\n・提前匯款（最晚用車前一天）\n\n`}（傳之前請先確認「行前」頁的確認單內容都是最新的）`))return;
   const now1=qh&&(await askChoice('客人正在等嗎？','「白日傳送」＝照原本排到 10:00 再傳，不打擾客人休息\n「立即傳送」＝現在立刻傳給客人',[['day','白日傳送'],['now','立即傳送']]))==='now';   /* 2026-10-30 Nicole：按鈕改成「白日傳送」「立即傳送」 */   /* 2026-10-20 Nicole：22:00 後客人在等也能立刻傳 */
   toast('傳送中…（約 10–20 秒，請不要關閉或重新整理）');{const st=$('memoOkSt');if(st)st.textContent='⏳ 傳送中…請不要關閉或重新整理';}try{await syncFresh()}catch(_){}
   r=calc(o);const text=memoText(memoModel(o,'cust','zh'),false);   /* 2026-10-20 先同步拿到最新版再產生確認單內容（避免用到這台舊的資料） */
@@ -2510,7 +2510,7 @@ function memoLogHtml(x){const tm=t=>{const d=new Date(+t);return `${d.getMonth()
 function memoHasLine(x){const cf=CONFIRMS[normNo(orderNo(x))]||{},U=/^U[0-9a-f]{32}$/;return U.test(cf.uid||'')||U.test(cf.agentUid||'')||(((x.c||{}).channel||'LINE')==='LINE')}
 function memoAgentCase(x){const c=(x&&x.c)||{};return isPrivCh(c.channel)||((x.src||{}).mode==='代訂')||!!(x.cfLast&&x.cfLast.who==='agent')||!!x.memoAgent}
 function memoAgentName(x){const sr=x.src||{};let n=String(sr.agent||sr.ref||'').trim();if(!n)n=String(x.memoAgent||(x.cfLast||{}).lname||'').split('/').pop().trim();return n}
-function memoAgentMsg(x,u){const c=x.c||{},cp=[c.groom,c.bride].filter(Boolean).join(' & '),ag=memoAgentName(x);return `訂單編號：${orderNo(x)}${cp?'｜'+cp:''}\n${ag?ag+' 老師':''}您好，禮車服務確認單已完成🧡\n麻煩幫忙核對內容（日期、時間、地點、車輛、聯絡人），並選擇尾款付款方式👇\n${u}\n\n（這個連結可以轉給新人確認，也可以由您代為確認）`}
+function memoAgentMsg(x,u){const c=x.c||{},cp=[c.groom,c.bride].filter(Boolean).join(' & '),ag=memoAgentName(x);return `訂單編號：${orderNo(x)}${cp?'｜'+cp:''}\n${ag?ag+' 老師':''}您好，禮車服務確認單已完成🧡\n麻煩幫忙核對內容（日期、時間、地點、車輛、聯絡人）${isMonthly(x)?'':'，並選擇尾款付款方式'}👇\n${u}\n\n（這個連結可以轉給新人確認，也可以由您代為確認）`}
 function memoApply(M){const ch=[];Object.values(DB.orders).forEach(x=>{const m=M[normNo(orderNo(x))];if(!m)return;let c=false;
     if(m.ok&&+m.ok.at>(+x.memoOkAt||0)&&+m.ok.at>(+x.memoSentAt||0)){x.memoOkAt=+m.ok.at;x.balPlan=m.ok.pay;c=true}
     if(m.pub&&!x.pubAt){x.pubAt=+m.pub.at;if(!x.lsnSentAt)x.lsnSentAt=+m.pub.at;c=true}   /* 系統自動發派車單時也一起發了教案 */   // 2026-10-19 客人確認後系統已自動發派車單到司機群組
