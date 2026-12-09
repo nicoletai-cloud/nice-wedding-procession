@@ -4387,7 +4387,8 @@ function ptDrvContacts(x){const fl=(x.fleet||[]).filter(f=>f&&String(f.driver||'
   const hasFr=frList(x).length>0,seq=hasFr?fleetWithFriends(x):null,ord=hasFr?seq:fl,ld=fl.find(f=>f.lead);   /* 2026-11-19 Nicole：同業司機資訊一律照車序、每台標車位（前導車、主禮車…），負責人寫在最上面 */
   return '\n\n司機資訊\n'+(ld?'負責人['+String(ld.driver).trim()+']\n\n':'')+ord.map((f,i)=>{if(hasFr&&f.friend)return '第 '+(i+1)+' 車 '+(f.role||'')+': 親友車';if(hasFr&&!String(f.driver||'').trim())return '';const hd=hasFr?'第 '+(i+1)+' 車 '+(f.role||''):ptRoleName(x,f);const d=drvOf(f)||{},nm=String(f.driver).trim();const ph=fixTel(f.phone||d.phone||''),em=fixTel(d.emPhone)||(/^0\d{8,9}$/.test(fixTel(f.emg))?fixTel(f.emg):(String(f.emg||'').trim()));const seats=f.seats||(S.seats||{})[f.m]||'';return [hd,'司機: '+nm,ph?'手機: '+ph:'',em?'緊急聯絡人電話: '+em:'',f.plate?'車牌: '+f.plate:'',(MNAME[f.m]||f.m)?'車型: '+(MNAME[f.m]||f.m):'',seats?'座位(含司機): '+String(seats).replace(/人座?$/,'')+'人':''].filter(Boolean).join('\n')}).filter(Boolean).reduce((acc,t)=>acc?acc+(/: 親友車$/.test(t)&&/: 親友車$/.test(acc)?'\n':'\n\n')+t:t,'')+'\n\n有任何狀況請先聯絡 Nicole Tai: 0911720423'}
 function ptDrvGen(x){return ptDrvGen0(x)+ptDrvContacts(x)}
-function ptAddC(t,x){t=String(t||'');return /\n司機(聯絡)?資訊\n/.test(t)?t:t.replace(/\s+$/,'')+ptDrvContacts(x)}
+function ptAddC(t,x){t=String(t||'');{const m=t.match(/\n+司機(聯絡)?資訊\n[\s\S]*?有任何狀況請先聯絡[^\n]*/);if(m){const c=ptDrvContacts(x);return c?t.slice(0,m.index)+c+t.slice(m.index+m[0].length):t}}   /* 2026-12-09 Nicole：手動改過的派車單，司機資訊區塊也照目前車隊重新產生（車位名稱、司機） */
+  return /\n司機(聯絡)?資訊\n/.test(t)?t:t.replace(/\s+$/,'')+ptDrvContacts(x)}
 function ptDrvGen0(x){const p=x.partner||{},k=ptCalc(x);const L=String(p.raw||'').split('\n'),used={};
   /* 2026-10-20 每台車那行：原文已有「實拿$N」就改成司機酬勞，沒有就加上；同車款多台寫在同一行時用「$酬勞*台數」 */
   const G={};(x.fleet||[]).forEach(f=>{const nm=String(MNAME[f.m]||f.m||'').trim();if(!nm)return;(G[nm]=G[nm]||[]).push(num(payOf(f,x)))});
