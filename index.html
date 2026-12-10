@@ -2905,10 +2905,10 @@ function fleetTbl(h){
     /* 2026-12-10 Nicole：禮車流程緊接在車隊前面 → 併成表格最右邊的「行程」欄 */
     var k0 = out.lastIndexOf(''), fw = (k0 >= 0 && /^(禮車流程|Schedule|当日の流れ)：/.test(out[k0 + 1] || '')) ? out.splice(k0 + 1) : null;
     if (fw) hd = hd.concat(['行程']);
-    var fwCell = fw ? '<td rowspan="' + rows.length + '" style="vertical-align:top">' + fw.join('<br>') + '</td>' : '';
-    out.push('<table class="ft"><thead><tr>' + hd.map(function(x){ return '<th>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function(r, ri){ return (function(){
+    var fwCell = fw ? '<td rowspan="' + rows.length + '" style="vertical-align:top;white-space:nowrap">' + fw.join('<br>') + '</td>' : '';
+    out.push('<table class="ft"><thead><tr>' + hd.map(function(x){ return '<th' + (fw && x === '行程' ? ' style="width:40%"' : '') + '>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function(r, ri){ return (function(){
       if (n <= 2) return '<tr><td class="nw">' + r[0] + '</td><td>' + (r[1] || '') + '</td></tr>';
-      if (noDrv) return r.length <= 2 ? '<tr><td class="nw">' + r[0] + '</td><td colspan="2">' + (r[1] || '') + '</td></tr>' : '<tr><td class="nw">' + r[0] + '</td><td class="nw">' + (r[1] || '') + '</td><td>' + (r[3] || '') + '</td></tr>';
+      if (noDrv) return r.length <= 2 ? '<tr><td class="nw">' + r[0] + '</td><td colspan="2">' + (r[1] || '') + '</td></tr>' : '<tr><td class="nw">' + r[0] + '</td><td class="nw"' + (fw ? ' style="font-size:.85em"' : '') + '>' + (r[1] || '') + '</td><td>' + (r[3] || '') + '</td></tr>';
       if (r.length <= 2) return '<tr><td class="nw">' + r[0] + '</td><td colspan="' + (n <= 5 ? 2 : 3) + '">' + (r[1] || '') + '</td></tr>';   /* 2026-10-20 親友車：第二、三欄合併寫「親友車」 */
       var drv = (r[2] || '') + (r[4] ? '<br>' + r[4] : ''), car = (r[1] || '') + (r[3] ? '<div class="em">' + r[3] + '</div>' : '');
       if (n <= 5) return '<tr><td class="nw">' + r[0] + '</td><td>' + drv + '</td><td>' + car + '</td></tr>';
@@ -2921,9 +2921,9 @@ function fleetTbl(h){
   var vbuf = [], VIPR = /^(貴賓接送車|VIP shuttle car|VIP送迎車)｜/, SUBR = /^(司機|聯絡人|Driver|Contact|ドライバー|連絡先)｜/;
   var flushV = function(){
     if (!vbuf.length) return;
-    out.push('<table class="ft"><thead><tr><th>車序</th><th>車號</th><th>車款</th><th>行程</th></tr></thead><tbody>' + vbuf.map(function(l){ var v = l.split('｜').map(function(s){ return s.trim(); });
+    out.push('<table class="ft"><thead><tr><th>車序</th><th>車號</th><th>車款</th><th style="width:40%">行程</th></tr></thead><tbody>' + vbuf.map(function(l){ var v = l.split('｜').map(function(s){ return s.trim(); });
       if (SUBR.test(l)) return '<tr><td class="nw">' + v[0] + '</td><td colspan="3">' + v.slice(1).join(' ') + '</td></tr>';
-      return '<tr><td class="nw">' + v[0] + '</td><td class="nw">' + (v[1] || '') + '</td><td>' + (v[2] || '') + '</td><td>' + String(v[3] || '').split(' / ').join('<br>') + '</td></tr>'; }).join('') + '</tbody></table>');
+      return '<tr><td class="nw">' + v[0] + '</td><td class="nw" style="font-size:.85em">' + (v[1] || '') + '</td><td>' + (v[2] || '') + '</td><td style="white-space:nowrap">' + String(v[3] || '').split(' / ').join('<br>') + '</td></tr>'; }).join('') + '</tbody></table>');
     vbuf = [];
   };
   L.forEach(function(l){ if (VIPR.test(l) || (vbuf.length && SUBR.test(l))) { flush(); vbuf.push(l); return; } flushV();
