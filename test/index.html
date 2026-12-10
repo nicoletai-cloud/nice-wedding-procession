@@ -2851,7 +2851,7 @@ function cvShare(t){const L=String(t||'').split('\n'),i=L.findIndex(l=>/^(款項
 function fleetTbl(h){
   var L = String(h || '').split('\n'), out = [], buf = [];
   /* 2026-12-10 Nicole：有行程欄的表格，車款欄把「黑色 5 人座」放第二行，行程欄可以寬一點 */
-  var car2 = function(s){ s = String(s || ''); return s.split(/\s+(?=(?:\S+色\s+)?\d+\s*人座)/).map(function(x){ return '<span style="white-space:nowrap">' + x + '</span>'; }).join('<br>'); };
+  var car2 = function(s){ s = String(s || ''); return s.replace(/\s+(?=(?:\S+色\s+)?\d+\s*人座)/, '\u0001').split('\u0001').map(function(x){ return '<span style="white-space:nowrap">' + x + '</span>'; }).join('<br>'); };
   var flush = function(){
     if (!buf.length) return;
     var rows = buf.map(function(l){ return l.split('｜').map(function(s){ return s.trim(); }); }), n = Math.max.apply(null, rows.map(function(r){ return r.length; }));
