@@ -2059,13 +2059,13 @@ function memoText0(m,maps){const t=m.t,L2=[];
     m.dateLine,`${t.gather}：${m.gather}`,`${t.contact}：${m.contact}`,`${t.boss}：${m.boss}`,'',`${t.plan}`,m.plan,m.flags,'');
   const vips=m.fleet.filter(f=>f.vip);   /* 2026-12-10 Nicole：貴賓接送車獨立行程，列在車隊表格下面 */
   m.fleet.filter(f=>!f.vip).forEach(f=>L2.push(f.friend?`${f.role}｜${f.plate}`:`${f.role}｜${f.plate||'—'}｜${f.driver||'—'}｜${f.car} ${f.spec}｜${f.phone||'—'}${f.emg?'｜'+f.emg:''}`));
-  if(vips.length){L2.push('',`${vips[0].role}（${m.t===MT.en?'separate route':m.t===MT.ja?'別行程':'獨立行程'}）`);   /* 2026-12-10 Nicole：貴賓接送車也用同樣的表格 */
-    vips.forEach(f=>L2.push(`${f.role}｜${f.plate||'—'}｜${f.driver||'—'}｜${f.car} ${f.spec}｜${f.phone||'—'}${f.emg?'｜'+f.emg:''}`));if(m.vipContact)L2.push('',`${m.t===MT.en?'Contact':m.t===MT.ja?'連絡先':'聯絡人'}｜${m.vipContact}`);L2.push(...(m.vipFlow||[]))}
   L2.push('');m.pts.forEach(p=>{const q=ptOne(p);   /* 2026-10-20 Nicole：「A. 集合地點：地址（地點名稱 - 男方家）」一行；客人版導航連結直接放在地址上 */
     const pl=p.map&&!isRouteUrl(p.map);L2.push(m.who==='cust'?`${p.k}. ${p.title}：${pl?`[${q.a}](${p.map})`:q.a}${q.s}`:`${p.k}. ${p.title}：${q.a}${q.s}`+(pl?`\n導航定位：${p.map}`:''));if(maps)L2.push(mapUrl(p.addr))});
   const routes=m.pts.filter(p=>p.map&&isRouteUrl(p.map)).map(p=>p.map);
   if(m.route)L2.push(`${t.route}：${m.route}`);
   L2.push('',`${t.flow}：${m.path||''}`,...m.flow);
+  /* 2026-12-10 Nicole：貴賓接送車獨立一個表格，放在注意事項上面：車序｜聯絡人｜車號／車款｜行程 */
+  if(vips.length){L2.push('');vips.forEach(f=>L2.push(`${f.role}｜${m.vipContact||'—'}｜${f.plate||'—'}｜${f.car} ${f.spec}｜${(m.vipFlow||[]).join(' / ')||'—'}`))}
   /* 2026-10-19 Nicole：已轉達司機、參考資訊放在禮車流程下面，項目叫「注意事項」 */
   if(m.drvNote||(m.files||[]).length||routes.length){L2.push('',`${t.notes||'注意事項'}${m.drvNote?`（${m.drvLabel||t.drvAdd||'給司機的補充'}）`:''}：`);if(m.drvNote){const ni=noteItems(m.drvNote);L2.push(...ni)}   /* 2026-10-20 Nicole：注意事項標題下都不空行 */
     routes.forEach((u,i)=>L2.push(m.who==='cust'?`🗺 [路線參考${routes.length>1?' '+(i+1):''}](${u})`:`🗺 路線參考${routes.length>1?' '+(i+1):''}：${u}`));
@@ -2885,7 +2885,7 @@ function renderMemo(){const who=o.memoWho||'cust';renderMemoLinks();if($('routeI
   const lang='zh';const m=memoModel(o,who,lang);
   $('outMemo').textContent=memoText(m,false);$('memoDoc').innerHTML=who==='cust'&&!isPt(o)?custView(o,m):who==='drv'&&!isPt(o)?drvView(o,m):memoHTML(m,false);if(who==='drv'&&!isPt(o)&&drvIsWeb(o)&&hs32(drvMemoText(o))!==o.drvSentSig)drvAutoQ();try{renderMemoEdit(who)}catch(e){console.warn(e)}}
 /* 2026-10-20 Nicole：預覽＝客人看到的畫面。確認前：待核對內容（只看車款、顏色、座位數，負責人只寫姓氏）；確認後：正式用車確認單（轉發版，不含款項） */
-function cvPre(t){let hit=false;const L=String(t||'').split('\n').map(l=>{const p=l.split('｜');if(p.length>=5){hit=true;return p[0].trim()+'｜'+p[3].trim()}
+function cvPre(t){let hit=false;const L=String(t||'').split('\n').map(l=>{const p=l.split('｜');if(p.length>=5){hit=true;return /^(貴賓接送車|VIP shuttle car|VIP送迎車)$/.test(p[0].trim())?[p[0],p[1],'—',p[3],p[4]].map(s=>s.trim()).join('｜'):p[0].trim()+'｜'+p[3].trim()}
     const bm=l.match(/^(\s*(?:禮車負責人|Coordinator|責任者)\s*[：:]\s*)(.*)$/);if(bm){const nm=bm[2].replace(/[\s　]*\+?\d[\d\-\s]{7,}\d/g,'').trim(),cj=/^[\u4e00-\u9fff]{2,4}$/.test(nm);return bm[1]+(cj?nm.charAt(0)+'○'.repeat(nm.length-1):nm.split(/\s+/)[0])+'（確認後提供全名與聯絡電話）'}return l});
   if(hit){const pA=L.findIndex(l=>/^[A-Z][.．]\s/.test(l)),i=L.reduce((a,l,n)=>(l.indexOf('｜')>=0&&(pA<0||n<pA))?n:a,-1);if(i>=0)L.splice(i+1,0,'車牌號碼會在您確認後的「正式用車確認單」提供')}return L.join('\n')}
 function cvShare(t){const L=String(t||'').split('\n'),i=L.findIndex(l=>/^(款項|Payment|お支払い)$/.test(l.trim()));return(i>=0?L.slice(0,i):L).join('\n').replace(/\s+$/,'')}
@@ -2909,7 +2909,8 @@ function fleetTbl(h){
     }).join('') + '</tbody></table>');
     buf = [];
   };
-  L.forEach(function(l){ var kv = l.match(/^(聯絡人|Contact|連絡先)｜(.+)$/); if (kv) { flush(); out.push('<table class="ft"><tbody><tr><td class="nw">' + kv[1] + '</td><td>' + kv[2] + '</td></tr></tbody></table>'); return; }   /* 2026-12-10 Nicole：貴賓接送車聯絡人另一個表格 */
+  L.forEach(function(l){ if (/^(貴賓接送車|VIP shuttle car|VIP送迎車)｜/.test(l)) { flush(); var v = l.split('｜').map(function(s){ return s.trim(); }), pm = String(v[1] || '').match(/^(.*?)\s*((?:\+?886|0)[\d\-\s]{8,})$/);   /* 2026-12-10 Nicole：貴賓接送車獨立表格（車序｜聯絡人｜車號／車款｜行程） */
+      out.push('<table class="ft"><thead><tr><th>車序</th><th>聯絡人</th><th>車號／車款</th><th>行程</th></tr></thead><tbody><tr><td class="nw">' + v[0] + '</td><td>' + (pm ? (pm[1] || '') + (pm[1] ? '<br>' : '') + pm[2] : (v[1] || '')) + '</td><td>' + (v[2] || '') + (v[3] ? '<div class="em">' + v[3] + '</div>' : '') + '</td><td>' + String(v[4] || '').split(' / ').join('<br>') + '</td></tr></tbody></table>'); return; }
     if (/^[^｜\s<>]{1,8}[車台]\s*｜/.test(l) && l.split('｜').length >= 2) buf.push(l); else { flush(); out.push(l); } });
   flush();
   return out.join('\n').replace(/\n?(<table class="ft">[\s\S]*?<\/table>)\n?/g, '$1')
