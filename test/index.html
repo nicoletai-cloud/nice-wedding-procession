@@ -1626,6 +1626,10 @@ function calc(x){
   let deposit;const dTot=total-sumX(x,lateX(x));   // 2026-10-20 出發前新增的款項不算進訂金，全部列在尾款
   if(x.depOverride!==''&&x.depOverride!=null)deposit=num(x.depOverride);
   else if(isMonthly(x))deposit=0;
+  /* 2026-12-10 Nicole：甘蔗固定費不收訂金（連同固定甘蔗那台車的酬勞一起給司機）；12/10 22:45 前已收訂的舊單照舊算法，不動已收的訂金 */
+  else if(cane&&!(x.paid&&!(num(x.paidTs)>=1796914000000))){const cIn=dok&&fl.some(f=>caneCar(f,x));
+    if(S.depMode==='driver'&&dok&&dsum0<dTot)deposit=Math.max(0,dTot-dsum0-(cIn?0:cane));
+    else deposit=ceil100((dTot-cane)*num(S.depPct)/100)}
   else if(S.depMode==='driver'&&dok&&dsum0<dTot)deposit=dTot-dsum0;
   else deposit=ceil100(dTot*num(S.depPct)/100);
   const planFee=base+ot-disc;let refAmt=Math.round(planFee*refRate(x)/100),refCapTxt='';
