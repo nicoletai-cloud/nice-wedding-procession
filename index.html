@@ -2059,8 +2059,8 @@ function memoText0(m,maps){const t=m.t,L2=[];
     m.dateLine,`${t.gather}：${m.gather}`,`${t.contact}：${m.contact}`,`${t.boss}：${m.boss}`,'',`${t.plan}`,m.plan,m.flags,'');
   const vips=m.fleet.filter(f=>f.vip);   /* 2026-12-10 Nicole：貴賓接送車獨立行程，列在車隊表格下面 */
   const fLines=m.fleet.filter(f=>!f.vip).map(f=>f.friend?`${f.role}｜${f.plate}`:`${f.role}｜${f.plate||'—'}｜${f.driver||'—'}｜${f.car} ${f.spec}｜${f.phone||'—'}${f.emg?'｜'+f.emg:''}`);
-  if(!vips.length)L2.push(...fLines);   /* 2026-12-10 Nicole：有貴賓接送車時改成：地點 → 禮車流程＋車隊表格（行程欄） → 貴賓接送車表格 */
-  L2.push('');m.pts.forEach(p=>{const q=ptOne(p);   /* 2026-10-20 Nicole：「A. 集合地點：地址（地點名稱 - 男方家）」一行；客人版導航連結直接放在地址上 */
+  if(!vips.length)L2.push(...fLines,'');   /* 2026-12-10 Nicole：有貴賓接送車時改成：地點 → 禮車流程＋車隊表格（行程欄） → 貴賓接送車表格（上面已有空行，不再多空一行） */
+  m.pts.forEach(p=>{const q=ptOne(p);   /* 2026-10-20 Nicole：「A. 集合地點：地址（地點名稱 - 男方家）」一行；客人版導航連結直接放在地址上 */
     const pl=p.map&&!isRouteUrl(p.map);L2.push(m.who==='cust'?`${p.k}. ${p.title}：${pl?`[${q.a}](${p.map})`:q.a}${q.s}`:`${p.k}. ${p.title}：${q.a}${q.s}`+(pl?`\n導航定位：${p.map}`:''));if(maps)L2.push(mapUrl(p.addr))});
   const routes=m.pts.filter(p=>p.map&&isRouteUrl(p.map)).map(p=>p.map);
   if(m.route)L2.push(`${t.route}：${m.route}`);
