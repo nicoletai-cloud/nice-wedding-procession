@@ -2847,9 +2847,12 @@ function fleetTbl(h){
   var flush = function(){
     if (!buf.length) return;
     var rows = buf.map(function(l){ return l.split('｜').map(function(s){ return s.trim(); }); }), n = Math.max.apply(null, rows.map(function(r){ return r.length; }));
-    var hd = n <= 2 ? ['車序', '車款'] : n <= 5 ? ['車序', '司機', '車號／車款'] : ['車序', '司機', '車號／車款', '緊急聯絡'];
+    /* 2026-12-10 Nicole：除了負責人以外都沒寫司機（負責人已在上面「禮車負責人」）→ 拿掉司機欄，車號、車款分兩欄 */
+    var noDrv = n >= 3 && n <= 5 && rows.filter(function(r){ return r.length > 2 && r[2] && r[2] !== '—'; }).length <= 1;
+    var hd = noDrv ? ['車序', '車號', '車款'] : n <= 2 ? ['車序', '車款'] : n <= 5 ? ['車序', '司機', '車號／車款'] : ['車序', '司機', '車號／車款', '緊急聯絡'];
     out.push('<table class="ft"><thead><tr>' + hd.map(function(x){ return '<th>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function(r){
       if (n <= 2) return '<tr><td class="nw">' + r[0] + '</td><td>' + (r[1] || '') + '</td></tr>';
+      if (noDrv) return r.length <= 2 ? '<tr><td class="nw">' + r[0] + '</td><td colspan="2">' + (r[1] || '') + '</td></tr>' : '<tr><td class="nw">' + r[0] + '</td><td class="nw">' + (r[1] || '') + '</td><td>' + (r[3] || '') + '</td></tr>';
       if (r.length <= 2) return '<tr><td class="nw">' + r[0] + '</td><td colspan="' + (n <= 5 ? 2 : 3) + '">' + (r[1] || '') + '</td></tr>';   /* 2026-10-20 親友車：第二、三欄合併寫「親友車」 */
       var drv = (r[2] || '') + (r[4] ? '<br>' + r[4] : ''), car = (r[1] || '') + (r[3] ? '<div class="em">' + r[3] + '</div>' : '');
       if (n <= 5) return '<tr><td class="nw">' + r[0] + '</td><td>' + drv + '</td><td>' + car + '</td></tr>';
