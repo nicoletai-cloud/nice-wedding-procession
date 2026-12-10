@@ -1658,6 +1658,12 @@ function balExpr(x,r){const oh=+x.cfOtH||0;   /* 2026-11-19 Nicole：合約本�
 function qtyWord(q,lang){if(lang==='en')return '×'+q;if(lang==='ja')return q+'台';return (ZHN[q]||q)+'台'}
 function carsText(x,lang){if(x&&x.bus)return busText(x,lang);   /* 2026-10-28 Nicole：遊覽車接駁單 */
   const parts=MODELS.filter(m=>num(x.cars[m])>0).map((m,i,arr)=>((MBRAND[m]==='Tesla'&&(i===0||MBRAND[arr[i-1]]!=='Tesla'))?'Tesla ':'')+MNAME[m]+(lang==='en'?' ':' ')+qtyWord(num(x.cars[m]),lang));return parts.join(lang==='en'?', ':'、')||'—'}
+/* 2026-12-10 Nicole：車隊有貴賓接送車 → 用車確認單／派車單的禮車方案寫「MX+W213*5 六台禮車 + W213*1 貴賓接送」 */
+function planMemo(x){const V=(x&&!x.bus&&x.fleet||[]).filter(f=>f&&f.role==='貴賓接送車');if(!V.length)return planName(x);
+  const cnt={};MODELS.forEach(m=>{cnt[m]=num(x.cars[m])});const vc={};V.forEach(f=>{vc[f.m]=(vc[f.m]||0)+1;if(cnt[f.m]>0)cnt[f.m]--});
+  const ms=MODELS.filter(m=>cnt[m]>0),n=ms.reduce((a,m)=>a+cnt[m],0);const allT=ms.length&&ms.every(m=>MBRAND[m]==='Tesla');
+  const main=(allT?'Tesla ':'')+ms.map(m=>MABBR[m]+(cnt[m]>1||n===1?'*'+cnt[m]:'')).join('+')+(n>1?' '+(ZHN[n]||n)+'台禮車':'');
+  return main+' + '+Object.keys(vc).map(m=>(MABBR[m]||m)+'*'+vc[m]).join('+')+' 貴賓接送'}
 function planName(x){if(x&&x.bus)return bw(x)+' '+busText(x,'zh');   /* 2026-10-28 Nicole：遊覽車接駁單 */
   const r=calc(x);const parts=MODELS.filter(m=>num(x.cars[m])>0).map(m=>MABBR[m]+(num(x.cars[m])>1||r.n===1?'*'+num(x.cars[m]):''));   /* 2026-10-22 Nicole：只有一台也要寫數量（Tesla MX*1） */
   const nm=r.b?r.b.name:(r.n>1?(ZHN[r.n]||r.n)+'台禮車':'');
@@ -1933,14 +1939,17 @@ function memoModel(x,who,lang){const t=MT[lang],r=calc(x),c=x.c,ld=lead(x)||{};
   const p=dparts(x.date);
   const zn=lang==='zh'&&zodNeed(x);
   const fwf=fleetWithFriends(x),nCar=fwf.filter(f=>!f.friend).length;   /* 2026-11-20 Nicole：三台車寫前導車、主禮車、伴娘車；超過三台，第三台起依車序寫「第三台、第四台…」 */
-  const fleet=fwf.map((f,_,__,ci=(f.friend?0:fwf.filter(z=>!z.friend).indexOf(f)+1))=>f.friend?{friend:true,role:lang==='zh'?f.role:roleName('親友車',lang),plate:roleName('親友車',lang),driver:'',car:'',spec:'',phone:''}:({role:lang==='zh'&&nCar>3&&f.role==='伴娘車'&&ci>=3?`第${ZHN[ci]}台`:roleName(f.role,lang),plate:f.plate,emg:who==='drv'&&!x.drvNoEmg?emgLine(f):'',driver:(f.driver||'')+(f.lead?' '+t.lead:'')+(zn&&f.driver?(zodOfF(f)?` / 肖：${zodOfF(f)}`:(who==='drv'?' / 肖：未填':'')):''),car:(f.up||'').trim()&&f.up.trim()!==MNAME[f.m]?`${f.up.trim()}(升等)`:MNAME[f.m],spec:`${colorName(f.color||'',lang)} ${t.seats(f.seats||S.seats[f.m])}`.trim(),phone:ph(f.phone)}));
+  const fleet=fwf.map((f,_,__,ci=(f.friend?0:fwf.filter(z=>!z.friend).indexOf(f)+1))=>f.friend?{friend:true,role:lang==='zh'?f.role:roleName('親友車',lang),plate:roleName('親友車',lang),driver:'',car:'',spec:'',phone:''}:({role:lang==='zh'&&nCar>3&&f.role==='伴娘車'&&ci>=3?`第${ZHN[ci]}台`:roleName(f.role,lang),vip:f.role==='貴賓接送車',plate:f.plate,emg:who==='drv'&&!x.drvNoEmg?emgLine(f):'',driver:(f.driver||'')+(f.lead?' '+t.lead:'')+(zn&&f.driver?(zodOfF(f)?` / 肖：${zodOfF(f)}`:(who==='drv'?' / 肖：未填':'')):''),car:(f.up||'').trim()&&f.up.trim()!==MNAME[f.m]?`${f.up.trim()}(升等)`:MNAME[f.m],spec:`${colorName(f.color||'',lang)} ${t.seats(f.seats||S.seats[f.m])}`.trim(),phone:ph(f.phone)}));
   let pts=points(x).filter(pt=>pt.addr).map(pt=>({k:pt.k,title:lang==='zh'&&String((c[ptField(pt.k)+'T'])||'').trim()?String(c[ptField(pt.k)+'T']).trim():pt.k==='A'?t.meet:pt.k==='B'?t.wed:t.other,   /* 2026-10-20 地點類型可選 */addr:noFloor(pt.addr),label:pt.label,map:pt.map}));
   {/* 2026-10-20 Nicole：地址待定、或流程沒用到的地點不列出（例：繞圈單 B 待定） */const pk=(String(x.path||'')+' '+(x.flow||[]).map(f=>f&&f.seg||'').join(' ')).toUpperCase().match(/\b[A-Z]\b/g)||[];   /* 2026-10-21 Nicole：流程分段用到的地點也要列（例：前導車 B - C，流程代號沒寫 B） */pts=pts.filter(p=>p.k==='A'||(!/^(待定|未定|待確認|待補|[-—－])$/.test(String(p.addr).trim())&&(!pk.length||pk.includes(p.k))))}
   {/* 2026-10-19 A、B 同一地點：只列「A. 集合地點：地址(地點名稱)」，不寫男方家／女方家 */const nz=v=>String(v||'').replace(/[\s　]/g,'').replace(/[（]/g,'(').replace(/[）]/g,')').replace(/臺/g,'台'),A=pts.find(p=>p.k==='A'),B=pts.find(p=>p.k==='B');
     pts.forEach(p=>{if((p.k==='A'||p.k==='B')&&/^(男方家|女方家)$/.test(String(p.label||'').trim())&&isHotel(p.addr))p.label=''});
     if(A&&B&&nz(A.addr)===nz(B.addr)){pts=pts.filter(p=>p.k!=='B');A.label='';const mm=String(A.addr).match(/^([^（(]+?)\s*[（(]\s*(.+?)\s*[)）]\s*$/);if(mm&&/[市縣區鄉鎮路街道段巷號]/.test(mm[2])&&!/[市縣路街號]/.test(mm[1]))A.addr=`${mm[2]}(${mm[1]})`}}
-  const flowSplit=x.flow.some(f=>(f.t||f.seg)&&String(f.who||'').trim());   /* 2026-10-20 Nicole：車隊有分開走時，沒指定車輛的那段要寫「全車隊」 */
-  const flow=x.flow.filter(f=>f.t||f.seg).map(f=>{const w=String(f.who||'').trim()||(flowSplit?'全車隊':'');return `${ap(f.t)} ${w?w+' ':''}${f.seg}`.trim()});   /* 2026-10-20 只用禮車預計發車時間 */
+  /* 2026-12-10 Nicole：貴賓接送車是獨立行程：不放車隊表格，只寫它自己的那段流程 */
+  const vipSeg=f=>{const w=String(f.who||'').split(/[+＋、,，\s]+/).map(z=>z.trim()).filter(Boolean);return w.length>0&&w.every(z=>z==='貴賓接送車')};
+  const vipFlow=x.flow.filter(f=>(f.t||f.seg)&&vipSeg(f)).map(f=>`${ap(f.t)} ${f.seg}`.trim());
+  const flowSplit=x.flow.some(f=>(f.t||f.seg)&&!vipSeg(f)&&String(f.who||'').trim());   /* 2026-10-20 Nicole：車隊有分開走時，沒指定車輛的那段要寫「全車隊」 */
+  const flow=x.flow.filter(f=>(f.t||f.seg)&&!vipSeg(f)).map(f=>{const w=String(f.who||'').trim()||(flowSplit?'全車隊':'');return `${ap(f.t)} ${w?w+' ':''}${f.seg}`.trim()});   /* 2026-10-20 只用禮車預計發車時間 */
   let pay=[],payHead=null;
   const otU=+x.hours>0&&+x.hours<3?'/0.5HR':'/HR';const otl=(x.otText||'').trim()||MODELS.filter(m=>num(x.cars[m])>0).map(m=>`${MABBR[m]} ${money(S.ot[m])}${otU}`).join(' ; ');
   if(who==='cust'){
@@ -1963,8 +1972,8 @@ function memoModel(x,who,lang){const t=MT[lang],r=calc(x),c=x.c,ld=lead(x)||{};
     /* 2026-11-11 Nicole：只有車頭的群組，款項放在派車單最下面：收尾款＋加時方式與每台加時費＋匯回，不列每台酬勞（上面已略過），不再另外複製 */
   }
   return{payHead,who,no:orderNo(x),wd:p?`${p2(p.m)}/${p2(p.d)}`:'--/--',dateLine:(who==='drv'&&String(x.drvTimeTxt||'').trim())?`${fmtMDW(x.date,lang)} ${String(x.drvTimeTxt).trim()}`:`${fmtMDW(x.date,lang)} ${ap(c.start)}-${ap(useEnd(x))}`,gather:(who==='drv'&&x.drvGather)?ap(x.drvGather):ap(c.gather||addMin(c.start,-20)),   /* 2026-11-19 Nicole：特殊單司機派車單時間可跟客人確認單不同（drvTimeTxt／drvGather，空白＝一樣） */
-    contact:(c.contact2||'').trim()?(lang==='en'||lang==='ja'?`\n${cname||''}${crole}  ${ph(c.phone)} / ${c.contact2.trim()}${(c.rel2||'').trim()?`(${c.rel2.trim()})`:''} ${ph(c.phone2)}`:`\n前一天核對: ${cname||''}${crole} ${ph(c.phone)}\n當天現場: ${c.contact2.trim()}${(c.rel2||'').trim()?`(${c.rel2.trim()})`:''} ${ph(c.phone2)}`).trimEnd()+((c.contact3||'').trim()?`\n${c.contact3.trim()}${(c.rel3||'').trim()?`(${c.rel3.trim()})`:''} ${ph(c.phone3)}`.trimEnd():''):`${cname||''}${crole} ${ph(c.phone)}`.trim(),boss:`${ld.driver||''} ${ph(ld.phone)}`.trim(),plan:planName(x),
-    flags:`${t.deco}：${(v=>lang==='zh'&&v==='否'?'否 (依司機預備款式安排)':v)(who==='drv'&&String(x.decoDrv||'').trim()?String(x.decoDrv).trim():lang==='zh'&&String(x.decoStyle||'').trim()?String(decoShort(x.decoStyle)||x.decoStyle).trim():yn(decoAnsShow(x),lang))} / ${t.cane}：${yn(caneOf(x),lang)}`+((x.flagNote||'').trim()?`\n*${x.flagNote.trim()}`:'')+(lang==='zh'?fireLines(x,who).map(l=>'\n*'+l).join(''):''),fleet,pts,path:x.path,flow,route:x.routeInMemo?c.route:'',drvNote:who==='cust'&&String(x.custMemoNote||'').trim()?String(x.custMemoNote).trim():String(x.drvNote||'').replace(/^[ \t]*客人行前確認[:：][ \t]*/gm,'').trim(),drvLabel:who==='drv'?(t.drvAdd||'給司機的補充'):(t.drvRelay||'已轉達司機'),files:cfFiles(x),   /* 2026-10-19 給司機的補充＋客人附件：確認單和派車單都放，客人知道有轉達 */
+    contact:(c.contact2||'').trim()?(lang==='en'||lang==='ja'?`\n${cname||''}${crole}  ${ph(c.phone)} / ${c.contact2.trim()}${(c.rel2||'').trim()?`(${c.rel2.trim()})`:''} ${ph(c.phone2)}`:`\n前一天核對: ${cname||''}${crole} ${ph(c.phone)}\n當天現場: ${c.contact2.trim()}${(c.rel2||'').trim()?`(${c.rel2.trim()})`:''} ${ph(c.phone2)}`).trimEnd()+((c.contact3||'').trim()?`\n${c.contact3.trim()}${(c.rel3||'').trim()?`(${c.rel3.trim()})`:''} ${ph(c.phone3)}`.trimEnd():''):`${cname||''}${crole} ${ph(c.phone)}`.trim(),boss:`${ld.driver||''} ${ph(ld.phone)}`.trim(),plan:planMemo(x),
+    flags:`${t.deco}：${(v=>lang==='zh'&&v==='否'?'否 (依司機預備款式安排)':v)(who==='drv'&&String(x.decoDrv||'').trim()?String(x.decoDrv).trim():lang==='zh'&&String(x.decoStyle||'').trim()?String(decoShort(x.decoStyle)||x.decoStyle).trim():yn(decoAnsShow(x),lang))} / ${t.cane}：${yn(caneOf(x),lang)}`+((x.flagNote||'').trim()?`\n*${x.flagNote.trim()}`:'')+(lang==='zh'?fireLines(x,who).map(l=>'\n*'+l).join(''):''),fleet,vipFlow,pts,path:x.path,flow,route:x.routeInMemo?c.route:'',drvNote:who==='cust'&&String(x.custMemoNote||'').trim()?String(x.custMemoNote).trim():String(x.drvNote||'').replace(/^[ \t]*客人行前確認[:：][ \t]*/gm,'').trim(),drvLabel:who==='drv'?(t.drvAdd||'給司機的補充'):(t.drvRelay||'已轉達司機'),files:cfFiles(x),   /* 2026-10-19 給司機的補充＋客人附件：確認單和派車單都放，客人知道有轉達 */
     tips:(t=>t.length?t:(who==='cust'?tipsC(x,lang):TIPS_D))(String((who==='cust'?x.tipsCOv:x.tipsDOv)||'').split('\n').map(z=>z.trim()).filter(Boolean)),   /* 2026-10-20 每張單可以各自改小提醒 */tipsTitle:who==='cust'?t.tipsC:t.tipsD,pay,t}}
 /* 2026-10-20 Nicole：答維正（Vincent）接的禮車趟次要同步到 TimeTree 2768 → 每張單存一份司機派車單純文字（drvText），同步時直接拿 */
 const TT_DRIVERS=['答維正'];
@@ -2012,7 +2021,9 @@ function memoText(m,maps){return window.nwcSpace?nwcSpace(memoText0(m,maps)):mem
 function memoText0(m,maps){const t=m.t,L2=[];
   L2.push(`好好禮車           ${t.orderNo}:${m.no}`,'———————',   /* 2026-10-20 Nicole：拿掉 Wedding Day 那行（跟下面日期重複） */
     m.dateLine,`${t.gather}：${m.gather}`,`${t.contact}：${m.contact}`,`${t.boss}：${m.boss}`,'',`${t.plan}`,m.plan,m.flags,'');
-  m.fleet.forEach(f=>L2.push(f.friend?`${f.role}｜${f.plate}`:`${f.role}｜${f.plate||'—'}｜${f.driver||'—'}｜${f.car} ${f.spec}｜${f.phone||'—'}${f.emg?'｜'+f.emg:''}`));
+  const vips=m.fleet.filter(f=>f.vip);   /* 2026-12-10 Nicole：貴賓接送車獨立行程，列在車隊表格下面 */
+  m.fleet.filter(f=>!f.vip).forEach(f=>L2.push(f.friend?`${f.role}｜${f.plate}`:`${f.role}｜${f.plate||'—'}｜${f.driver||'—'}｜${f.car} ${f.spec}｜${f.phone||'—'}${f.emg?'｜'+f.emg:''}`));
+  vips.forEach((f,i)=>{L2.push('',`${f.role}（${m.t===MT.en?'separate route':m.t===MT.ja?'別行程':'獨立行程'}）：${m.who==='drv'&&f.plate?f.plate+' ':''}${f.car} ${f.spec}`.trim());if(m.who==='drv'&&String(f.driver||'').trim())L2.push(`${f.driver} ${f.phone||''}${f.emg?' / '+f.emg:''}`.trim());if(i===vips.length-1)L2.push(...(m.vipFlow||[]))});
   L2.push('');m.pts.forEach(p=>{const q=ptOne(p);   /* 2026-10-20 Nicole：「A. 集合地點：地址（地點名稱 - 男方家）」一行；客人版導航連結直接放在地址上 */
     const pl=p.map&&!isRouteUrl(p.map);L2.push(m.who==='cust'?`${p.k}. ${p.title}：${pl?`[${q.a}](${p.map})`:q.a}${q.s}`:`${p.k}. ${p.title}：${q.a}${q.s}`+(pl?`\n導航定位：${p.map}`:''));if(maps)L2.push(mapUrl(p.addr))});
   const routes=m.pts.filter(p=>p.map&&isRouteUrl(p.map)).map(p=>p.map);
