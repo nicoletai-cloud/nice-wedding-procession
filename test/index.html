@@ -2255,7 +2255,8 @@ function drvMemoText(x){const keep=o;try{o=x;return memoText(memoModel(x,'drv','
 /* 2026-10-19 派車單內容的指紋：車隊、流程改過就知道要更新文件 */
 function memoSig(x){try{const t=JSON.stringify([tplModel(x,'cust'),tplModel(x,'drv')]);let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return String(h)}catch(_){return ''}}
 /* 2026-10-19 複製開場訊息：還沒有派車單連結、或車隊流程改過 → 先自動產生／更新，再複製（Safari 用 ClipboardItem 保留點擊權限） */
-async function lgMsgReady(){const L=o.memoLinks||{};if(!L.drv||o.memoSig!==memoSig(o)||!drvIsWeb(o)){toast(L.drv?'車隊或流程有改，更新派車單中…':'產生派車單連結中，約 10 秒…');const ok=await makeMemoDocs();if(!ok)throw new Error('派車單連結產生失敗')}const t=lgMsg(o);$('lgMsg').textContent=t;return t}
+async function lgMsgReady(){const L=o.memoLinks||{};if(!L.drv||o.memoSig!==memoSig(o)||!drvIsWeb(o)){if(L.drv&&drvIsWeb(o)&&!isPt(o)){toast('車隊或流程有改，更新派車單中…');const x=o;await drvPush(x);setTimeout(()=>{memoDocsFor(x).catch(e=>console.warn('memoDocsFor',e))},0)}   /* 2026-12-10 nTai：複製訊息只用到派車單網頁，先只更新派車單文字（幾秒），客人確認單 Google 文件改背景更新，不用等 */
+  else{toast(L.drv?'車隊或流程有改，更新派車單中…':'產生派車單連結中，約 10 秒…');const ok=await makeMemoDocs();if(!ok)throw new Error('派車單連結產生失敗')}}const t=lgMsg(o);$('lgMsg').textContent=t;return t}
 function copyLgMsg(){const el=$('lgMsg'),after=()=>{toast('已複製開場訊息（含派車單連結）；貼到群組後請勾選「已在群組發佈派車單」，系統會接著發禮車教案')};   /* 2026-10-20 改成勾選後才算發佈＋發教案 */
   const need=!(o.memoLinks||{}).drv||o.memoSig!==memoSig(o)||!drvIsWeb(o);if(!need){copy(el.textContent,el);after();return}
   if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){const p=lgMsgReady().then(t=>new Blob([t],{type:'text/plain'}));navigator.clipboard.write([new ClipboardItem({'text/plain':p})]).then(after,err=>{p.then(()=>toast('連結已產生，請再按一次「複製訊息」'),e=>toast(e.message))});return}
