@@ -2851,7 +2851,7 @@ function cvShare(t){const L=String(t||'').split('\n'),i=L.findIndex(l=>/^(款項
 function fleetTbl(h){
   var L = String(h || '').split('\n'), out = [], buf = [];
   /* 2026-12-10 Nicole：有行程欄的表格，車款欄把「黑色 5 人座」放第二行，行程欄可以寬一點 */
-  var car2 = function(s){ s = String(s || ''); return s.replace(/\s+(?=(?:\S+色\s+)?\d+\s*人座)/, '<br>'); };
+  var car2 = function(s){ s = String(s || ''); return s.split(/\s+(?=(?:\S+色\s+)?\d+\s*人座)/).map(function(x){ return '<span style="white-space:nowrap">' + x + '</span>'; }).join('<br>'); };
   var flush = function(){
     if (!buf.length) return;
     var rows = buf.map(function(l){ return l.split('｜').map(function(s){ return s.trim(); }); }), n = Math.max.apply(null, rows.map(function(r){ return r.length; }));
@@ -2862,7 +2862,7 @@ function fleetTbl(h){
     var k0 = out.lastIndexOf(''), fw = (k0 >= 0 && /^(禮車流程|Schedule|当日の流れ)：/.test(out[k0 + 1] || '')) ? out.splice(k0 + 1) : null;
     if (fw) hd = hd.concat(['行程']);
     var fwCell = fw ? '<td rowspan="' + rows.length + '" style="vertical-align:top;white-space:nowrap">' + fw.join('<br>') + '</td>' : '';
-    out.push('<table class="ft"><thead><tr>' + hd.map(function(x){ return '<th' + (fw && x === '行程' ? ' style="width:40%"' : '') + '>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function(r, ri){ return (function(){
+    out.push('<table class="ft"><thead><tr>' + hd.map(function(x){ return '<th' + (fw && x === '行程' ? '' : '') + '>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function(r, ri){ return (function(){
       if (n <= 2) return '<tr><td class="nw">' + r[0] + '</td><td>' + (r[1] || '') + '</td></tr>';
       if (noDrv) return r.length <= 2 ? '<tr><td class="nw">' + r[0] + '</td><td colspan="2">' + (r[1] || '') + '</td></tr>' : '<tr><td class="nw">' + r[0] + '</td><td class="nw"' + (fw ? ' style="font-size:.85em"' : '') + '>' + (r[1] || '') + '</td><td>' + (fw ? car2(r[3]) : (r[3] || '')) + '</td></tr>';
       if (r.length <= 2) return '<tr><td class="nw">' + r[0] + '</td><td colspan="' + (n <= 5 ? 2 : 3) + '">' + (r[1] || '') + '</td></tr>';   /* 2026-10-20 親友車：第二、三欄合併寫「親友車」 */
@@ -2877,7 +2877,7 @@ function fleetTbl(h){
   var vbuf = [], VIPR = /^(貴賓接送車|VIP shuttle car|VIP送迎車)｜/, SUBR = /^(司機|聯絡人|Driver|Contact|ドライバー|連絡先)｜/;
   var flushV = function(){
     if (!vbuf.length) return;
-    out.push('<table class="ft"><thead><tr><th>車序</th><th>車號</th><th>車款</th><th style="width:40%">行程</th></tr></thead><tbody>' + vbuf.map(function(l){ var v = l.split('｜').map(function(s){ return s.trim(); });
+    out.push('<table class="ft"><thead><tr><th>車序</th><th>車號</th><th>車款</th><th>行程</th></tr></thead><tbody>' + vbuf.map(function(l){ var v = l.split('｜').map(function(s){ return s.trim(); });
       if (SUBR.test(l)) return '<tr><td class="nw">' + v[0] + '</td><td colspan="3">' + v.slice(1).join(' ') + '</td></tr>';
       return '<tr><td class="nw">' + v[0] + '</td><td class="nw" style="font-size:.85em">' + (v[1] || '') + '</td><td>' + car2(v[2]) + '</td><td style="white-space:nowrap">' + String(v[3] || '').split(' / ').join('<br>') + '</td></tr>'; }).join('') + '</tbody></table>');
     vbuf = [];
