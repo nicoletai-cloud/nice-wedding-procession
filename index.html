@@ -3821,7 +3821,7 @@ function renderLg(){const m=lgPending(),d=$('lgDate').value,ds=Object.keys(m).so
       +`<div class="row" style="gap:6px;flex:1 1 100%;justify-content:flex-end;flex-wrap:wrap;padding-left:26px"><button class="btn sm pri" data-lgcopy="${esc(x.id)}">複製</button><button class="btn sm" data-lgbind="${esc(x.id)}"${g&&g.ok?'':' disabled'} title="在群組傳「綁定車卡」按鈕給司機">📨 傳綁定車卡</button>${lgMentBtn(x,g)}</div></div>`}).join(''):(A.length?'<p class="hint">這個篩選沒有車趟。</p>':'<p class="hint">這天沒有已收訂的車趟。</p>');
   lgStatus(L)}
 /* 這趟司機的禮車助手車卡綁定狀態：用司機名單（後台帶 wc.bound）比對電話或姓名 */
-function lgBind(x){const hd=!!String(x.carHead||'').trim(),   /* 2026-12-10 nTai：有車頭的群組，司機不一定要綁車卡 */ds=(x.fleet||[]).filter(f=>String(f.driver||'').trim()&&!f.noGrp),   /* 2026-10-20 不進群組的司機不用綁車卡 */pn=v=>String(v||'').replace(/\D/g,'').slice(-9),miss=[];
+function lgBind(x){const hd=!!(String(x.carHead||'').trim()||x.payTotalOnly),   /* 2026-12-10 nTai：有填車頭 LINE 名字或勾「此群組包含車頭」，司機不用綁車卡 */ds=(x.fleet||[]).filter(f=>String(f.driver||'').trim()&&!f.noGrp),   /* 2026-10-20 不進群組的司機不用綁車卡 */pn=v=>String(v||'').replace(/\D/g,'').slice(-9),miss=[];
   const list=[];ds.forEach(f=>{const d=(DRV||[]).find(z=>(pn(f.phone)&&pn(z.phone)===pn(f.phone))||nz(z.name)===nz(f.driver)),ok=!!(d&&d.wc&&d.wc.bound),n=String(f.driver).trim();if(!ok&&!hd)miss.push(n);
     if(!list.some(z=>z.n===n))list.push({n,ok,role:f.role||'',car:(typeof MABBR!=='undefined'&&MABBR[f.m])||'',ph:String(f.phone||(d&&d.phone)||'').trim()})});
   return {total:ds.length,miss:[...new Set(miss)],list,head:hd}}
