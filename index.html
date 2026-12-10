@@ -2888,10 +2888,11 @@ function renderMemo(){const who=o.memoWho||'cust';renderMemoLinks();if($('routeI
   const lang='zh';const m=memoModel(o,who,lang);
   $('outMemo').textContent=memoText(m,false);$('memoDoc').innerHTML=who==='cust'&&!isPt(o)?custView(o,m):who==='drv'&&!isPt(o)?drvView(o,m):memoHTML(m,false);if(who==='drv'&&!isPt(o)&&drvIsWeb(o)&&hs32(drvMemoText(o))!==o.drvSentSig)drvAutoQ();try{renderMemoEdit(who)}catch(e){console.warn(e)}}
 /* 2026-10-20 Nicole：預覽＝客人看到的畫面。確認前：待核對內容（只看車款、顏色、座位數，負責人只寫姓氏）；確認後：正式用車確認單（轉發版，不含款項） */
-function cvPre(t){let hit=false;const L=String(t||'').split('\n').map(l=>{const p=l.split('｜');if(/^(貴賓接送車|VIP shuttle car|VIP送迎車)｜/.test(l)){p[1]='—';return p.join('｜')}if(/^(司機|Driver|ドライバー)｜/.test(l))return null;   /* 2026-12-10 確認前不給貴賓接送車車牌、司機 */
-    if(p.length>=5){hit=true;return p[0].trim()+'｜'+p[3].trim()}
+function cvPre(t){let hit=false;const hasV=/^(貴賓接送車|VIP shuttle car|VIP送迎車)｜/m.test(String(t||''));   /* 2026-12-10 Nicole：有貴賓接送車的單，確認前也用司機派車單同樣的表格（車號先寫 —） */
+  const L=String(t||'').split('\n').map(l=>{const p=l.split('｜');if(/^(貴賓接送車|VIP shuttle car|VIP送迎車)｜/.test(l)){p[1]='—';return p.join('｜')}if(/^(司機|Driver|ドライバー)｜/.test(l))return null;   /* 2026-12-10 確認前不給貴賓接送車車牌、司機 */
+    if(p.length>=5){hit=true;return hasV?[p[0].trim(),'—','—',p[3].trim(),'—'].join('｜'):p[0].trim()+'｜'+p[3].trim()}
     const bm=l.match(/^(\s*(?:禮車負責人|Coordinator|責任者)\s*[：:]\s*)(.*)$/);if(bm){const nm=bm[2].replace(/[\s　]*\+?\d[\d\-\s]{7,}\d/g,'').trim(),cj=/^[\u4e00-\u9fff]{2,4}$/.test(nm);return bm[1]+(cj?nm.charAt(0)+'○'.repeat(nm.length-1):nm.split(/\s+/)[0])+'（確認後提供全名與聯絡電話）'}return l}).filter(l=>l!==null);
-  if(hit){const pA=L.findIndex(l=>/^[A-Z][.．]\s/.test(l)),i=L.reduce((a,l,n)=>(l.indexOf('｜')>=0&&(pA<0||n<pA))?n:a,-1);if(i>=0)L.splice(i+1,0,'車牌號碼會在您確認後的「正式用車確認單」提供')}return L.join('\n')}
+  if(hit){const pA=L.findIndex(l=>/^[A-Z][.．]\s/.test(l)),i=hasV?L.reduce((a,l,n)=>l.indexOf('｜')>=0?n:a,-1):L.reduce((a,l,n)=>(l.indexOf('｜')>=0&&(pA<0||n<pA))?n:a,-1);if(i>=0)L.splice(i+1,0,'車牌號碼會在您確認後的「正式用車確認單」提供')}return L.join('\n')}
 function cvShare(t){const L=String(t||'').split('\n'),i=L.findIndex(l=>/^(款項|Payment|お支払い)$/.test(l.trim()));return(i>=0?L.slice(0,i):L).join('\n').replace(/\s+$/,'')}
 /* 2026-10-20 Nicole：車隊那幾行（車序｜車號｜駕駛｜車款｜電話｜緊急聯絡人）改用表格顯示；導航定位長網址改成短連結 */
 function fleetTbl(h){
