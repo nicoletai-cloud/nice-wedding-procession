@@ -262,12 +262,129 @@ nav.tabs button{scroll-snap-align:start}
 <style>/* 2026-10-28 Nicole：遊覽車接駁單 */body:not(.isBus) .busOnly{display:none!important}body.isBus .noBus:not(.ctShow){display:none!important}body.isBus:not(.isShuttle) .noBus.ctShow{display:none!important}body:not(.isShuttle) .shuttleOnly{display:none!important}body.isShuttle:not(.shBus) .noShuttle{display:none!important}body.isShuttle.shBus .shCarOnly{display:none!important}body:not(.shOne) .shOneOnly{display:none!important}body.shOne .noShOne{display:none!important}.shCar{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.4fr) auto;gap:6px;align-items:end;margin:6px 0}@media (max-width:560px){.shCar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.shCar>label:first-child{grid-column:1/-1}}.bstop{border:1px solid var(--line,#e5dccd);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:rgba(255,255,255,.55)}.bstop .bh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:700}.bstop .bg{display:grid;grid-template-columns:72px 1fr;gap:8px 10px;align-items:center}.bstop .bg>span{font-size:14px;color:var(--muted,#7a6a5a);white-space:nowrap}.bstop input{min-width:0;width:100%;box-sizing:border-box;font-size:16px}.bstop input.t{max-width:180px}.busLn{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.2fr);gap:8px;align-items:end;margin-bottom:8px}.busLn b{align-self:center;font-size:.95rem}.busNotice{border-color:#A77D4C}</style>
 <style>/* 2026-10-23 車頭彩目錄 */.dpk{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.dpc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;border:1px solid var(--line,#e5ddd2);border-radius:10px;background:var(--surface,#fff);font:inherit;font-size:0.8rem;line-height:1.35;cursor:pointer;color:inherit;text-align:center}.dpc img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:#f4f1ec}.dpc.on{border:2px solid var(--accent,#8a6d43);background:#f6ece6}.dpc i{font-style:normal;color:#A0453A;font-size:0.75rem}</style>
 <style id="nwcDuoZoom">/* 2026-11-12 Nicole：iPhone Duo 等窄螢幕字太大、版面看不到 → 整體縮小，字體大小接近官方 LINE */@media screen and (max-width:1000px){html{zoom:.78}}</style>
+<style id="nwcUxCss">/* 2026-12-11 Nicole：按鈕互動要像一般網站（按下去有回饋、等待時有轉圈、不會連按兩次、輸入框不會把畫面放大） */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+:is(button,.btn,.chip,.tab-btn,.add-btn,.lang-btn,.doc-mode-btn,.btn-file,.dpc,.seg>*,[role="button"],input[type="button"],input[type="submit"],summary,.nwc-tb a,.nwc-hub,.top-links a){-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+:is(button,.btn,.chip,.tab-btn,.add-btn,.lang-btn,.doc-mode-btn,.btn-file,.dpc,.seg>*,[role="button"],input[type="button"],input[type="submit"]){transition:transform .08s ease,filter .08s ease,opacity .12s ease}
+:is(button,.btn,.chip,.tab-btn,.add-btn,.lang-btn,.doc-mode-btn,.btn-file,.dpc,.seg>*,[role="button"],input[type="button"],input[type="submit"]):not(:disabled):active,.nwc-press{transform:scale(.96);filter:brightness(.9)}
+:is(.nwc-tb a,.nwc-hub,.top-links a,summary,.list-row,.kw-results button,.cust-results button):active{opacity:.6}
+button:disabled,.btn:disabled{cursor:default}
+.nwc-busy{pointer-events:none!important;opacity:.7}
+.nwc-busy::after{content:"";display:inline-block;width:.85em;height:.85em;margin-left:.45em;vertical-align:-.1em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:nwcUxSpin .7s linear infinite;box-sizing:border-box}
+@keyframes nwcUxSpin{to{transform:rotate(360deg)}}
+#nwcUxBar{position:fixed;left:0;right:0;top:0;height:3px;z-index:100000;pointer-events:none;opacity:0;transition:opacity .2s;overflow:hidden}
+#nwcUxBar.on{opacity:1}
+#nwcUxBar::before{content:"";position:absolute;top:0;bottom:0;left:-40%;width:40%;background:#A9793B;animation:nwcUxBar 1.1s ease-in-out infinite}
+@keyframes nwcUxBar{to{left:100%}}
+#nwcUxTip{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:100000;background:rgba(43,36,28,.92);color:#fff;font:500 15px/1.4 "Noto Sans TC","PingFang TC",system-ui,sans-serif;padding:8px 16px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap}
+#nwcUxTip.on{opacity:1}
+</style>
+<script id="nwcUxJs">/* 2026-12-11 Nicole：按鈕互動要像一般網站 */
+(function(){
+  if (window.nwcUx) return; window.nwcUx = 1;
+  var d = document;
+  /* iPhone 要有 touchstart 才會顯示「按下去」的樣子 */
+  d.addEventListener('touchstart', function(){}, {passive:true});
+
+  /* iPhone 點輸入框時不要自動把整頁放大（雙指縮放照常可以用） */
+  try {
+    var vp = d.querySelector('meta[name="viewport"]');
+    if (vp && /iPhone|iPad|iPod/.test(navigator.userAgent) && !/maximum-scale/.test(vp.content)) vp.content += ',maximum-scale=1';
+  } catch(e){}
+
+  var SEL = 'button,.btn,.chip,.tab-btn,.add-btn,.lang-btn,.doc-mode-btn,.btn-file,.dpc,[role="button"],input[type="button"],input[type="submit"]';
+  var bar, tip, tipT, barN = 0, barT;
+  function el(id){ var e = d.getElementById(id); if (!e){ e = d.createElement('div'); e.id = id; (d.body || d.documentElement).appendChild(e); } return e; }
+  function barOn(){ barN++; clearTimeout(barT); barT = setTimeout(function(){ if (barN > 0) el('nwcUxBar').classList.add('on'); }, 120); }
+  function barOff(){ barN = Math.max(0, barN - 1); if (!barN){ clearTimeout(barT); var b = d.getElementById('nwcUxBar'); if (b) b.classList.remove('on'); } }
+  function tipOn(t){ tip = el('nwcUxTip'); tip.textContent = t; tip.classList.add('on'); }
+  function tipOff(){ var t = d.getElementById('nwcUxTip'); if (t) t.classList.remove('on'); }
+
+  /* 按鈕觸發的網路動作：按鈕顯示轉圈、不能再按；上方出現進度條；超過 4 秒提示還在處理 */
+  var cur = null, curT = 0, pend = new Map(), tail = null, tailT = 0;
+  function busy(btn, p){
+    var n = (pend.get(btn) || 0) + 1; pend.set(btn, n);
+    if (btn.matches && btn.matches(SEL) && btn.tagName !== 'SELECT') btn.classList.add('nwc-busy');
+    btn.setAttribute('aria-busy', 'true');
+    barOn();
+    clearTimeout(tipT); tipT = setTimeout(function(){ if (pend.size) tipOn('處理中，請稍候⋯'); }, 4000);
+    var done = function(){
+      barOff();
+      var m = (pend.get(btn) || 1) - 1;
+      if (m > 0){ pend.set(btn, m); return; }
+      pend.delete(btn); tail = btn; tailT = Date.now();
+      setTimeout(function(){ if (!pend.has(btn)){ btn.classList.remove('nwc-busy'); btn.removeAttribute('aria-busy'); } }, 150);
+      if (!pend.size){ clearTimeout(tipT); tipOff(); }
+    };
+    var fin = false, once = function(){ if (fin) return; fin = true; done(); };
+    p.then(once, once);
+    setTimeout(once, 100000); /* 最多鎖 100 秒，避免卡住 */
+  }
+  var of = window.fetch;
+  if (of){
+    window.fetch = function(){
+      var p = of.apply(window, arguments);
+      try {
+        var b = cur || (tail && !pend.has(tail) && Date.now() - tailT < 150 ? tail : null);
+        if (b && b.isConnected !== false) busy(b, p);
+      } catch(e){}
+      return p;
+    };
+  }
+  d.addEventListener('click', function(e){
+    var t = e.target && e.target.closest && e.target.closest(SEL);
+    if (!t) return;
+    /* 還在處理中的按鈕不能再按（避免重複送出） */
+    if (pend.has(t)){ e.preventDefault(); e.stopImmediatePropagation(); return; }
+    cur = t; clearTimeout(curT); curT = setTimeout(function(){ if (cur === t) cur = null; }, 0);
+  }, true);
+  d.addEventListener('change', function(e){
+    var t = e.target; if (!t || t.tagName !== 'SELECT') return;
+    cur = t; clearTimeout(curT); curT = setTimeout(function(){ if (cur === t) cur = null; }, 0);
+  }, true);
+
+  /* 切換頁面（底部切換列、主畫面按鈕）：一按就有進度條，不會像沒反應 */
+  d.addEventListener('click', function(e){
+    var a = e.target && e.target.closest && e.target.closest('a[href]');
+    if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+    var h = a.getAttribute('href') || '';
+    if (!h || h.charAt(0) === '#' || /^(javascript|tel|mailto|sms|line):/i.test(h)) return;
+    barN++; el('nwcUxBar').classList.add('on');
+    setTimeout(barOff, 8000);
+  }, true);
+  window.addEventListener('pageshow', function(){ barN = 0; var b = d.getElementById('nwcUxBar'); if (b) b.classList.remove('on'); });
+
+  /* 手機上「按過的按鈕一直亮著」：觸控裝置不套用滑鼠移過去的效果 */
+  function noHover(){
+    if (!window.matchMedia || !matchMedia('(hover: none)').matches) return;
+    var fix = function(rules){
+      for (var i = rules.length - 1; i >= 0; i--){
+        var r = rules[i];
+        try {
+          if (r.cssRules && !r.selectorText){ fix(r.cssRules); continue; }
+          if (!r.selectorText || r.selectorText.indexOf(':hover') < 0) continue;
+          var keep = r.selectorText.split(/,(?![^(]*\))/).filter(function(s){ return s.indexOf(':hover') < 0; });
+          if (!keep.length){ (r.parentRule || r.parentStyleSheet).deleteRule(i); }
+          else r.selectorText = keep.join(',');
+        } catch(e){}
+      }
+    };
+    for (var i = 0; i < d.styleSheets.length; i++){
+      var s = d.styleSheets[i];
+      if (s.ownerNode && s.ownerNode.id === 'nwcUxCss') continue;
+      try { if (!s.__nwcUx){ fix(s.cssRules); s.__nwcUx = 1; } } catch(e){}
+    }
+  }
+  if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', noHover); else noHover();
+  window.addEventListener('load', function(){ noHover(); setTimeout(noHover, 1500); });
+})();
+</script>
 </head>
 <body><div id="testBar" style="position:sticky;top:0;z-index:99999;background:#B3261E;color:#fff;font:600 14px/1.4 -apple-system,sans-serif;padding:6px 12px;text-align:center">測試站｜資料和正式站相同，傳訊息、收款、合約都是真的 <a href="/nice-wedding-procession/" style="color:#fff;text-decoration:underline;margin-left:6px">回正式站</a></div>
 <div class="wrap">
   <header class="top">
     <div class="brand"><b>好好禮車</b><span>Wedding Dispatch</span><button class="sync-mini" id="btnSync" title="手機／電腦同步">同步</button></div>
-    <nav class="top-links"><a href="https://nicoletai-cloud.github.io/nice-hub/">‹ 主畫面</a><a href="https://nicoletai-cloud.github.io/nice-wedding-car/">機場接送 ›</a></nav>
+    <nav class="top-links"><a href="/nice-hub/test/">‹ 主畫面</a><a href="/nice-wedding-car/test/">機場接送 ›</a></nav>
     <div class="orderbar">
       <select id="orderSel" aria-label="切換訂單"></select>
       <div class="kw-search"><input id="kwQ" placeholder="🔍 代碼、客人、新人、單號、地址、婚顧" autocomplete="off" title="輸入關鍵字列出相關訂單；貼上或輸入代碼（4～5 碼）／報價編號 Q-代碼-版本後按 Enter，直接開啟那一場"><div class="kw-results" id="kwResults" hidden></div></div>
@@ -322,8 +439,8 @@ nav.tabs button{scroll-snap-align:start}
       </div>
       <div class="more-g">切換系統</div>
       <div class="more-grid">
-        <a class="btn" href="https://nicoletai-cloud.github.io/nice-hub/">主畫面</a>
-        <a class="btn" id="nwcAirLink" href="https://nicoletai-cloud.github.io/nice-wedding-car/">機場系統</a>
+        <a class="btn" href="/nice-hub/test/">主畫面</a>
+        <a class="btn" id="nwcAirLink" href="/nice-wedding-car/test/">機場系統</a>
         <a class="btn" id="nwcCardsLink" href="https://nicoletai-cloud.github.io/nice-hub/cards.html?t=wed&amp;from=wed">司機</a>
       </div>
     </div>
@@ -439,12 +556,13 @@ nav.tabs button{scroll-snap-align:start}
         <div class="card">
           <h3>案件來源 <span id="srcChip"></span></h3>
           <div class="fields">
-            <label class="f">客人怎麼找到我們<select id="q_from" data-b="src.from"><option value="">（還不知道）</option><option>Google 搜尋／地圖</option><option>IG</option><option>FB</option><option>FB/IG 廣告</option><option>Google 廣告</option><option>婚顧／廠商介紹</option><option>朋友介紹</option><option>老客回購</option><option>官網</option><option>網路文章／論壇</option><option>AI 推薦</option><option>其他</option></select></label>
+            <label class="f">客人怎麼找到我們<select id="q_from" data-b="src.from"><option value="">（還不知道）</option><option>Google 搜尋／地圖</option><option>IG</option><option>FB</option><option>FB/IG 廣告</option><option>Google 廣告</option><option>婚顧／廠商介紹</option><option>同業</option><option>朋友介紹</option><option>老客回購</option><option>官網</option><option>網路文章／論壇</option><option>AI 推薦</option><option>其他</option></select></label>
             <label class="f">合作廠商／婚顧<input id="q_vendor" data-b="src.vendor" list="vendorList" placeholder="直客免填"></label>
             <label class="f">婚顧方式<select id="q_vmode" data-b="src.mode"><option value="">—</option><option value="推薦">推薦（客人自己訂車）</option><option value="代訂">代訂（婚顧幫客人訂車）</option></select></label>
             <label class="f">婚顧窗口<input id="q_vagent" data-b="src.agent" placeholder="例：Demi、Jungle"></label>
             <label class="f">推薦人<input id="q_ref" data-b="src.ref" list="refList" placeholder="例：千千"></label>
             <label class="f">回金 %（留空＝廠商預設）<input type="number" id="q_rate" data-b="src.rate" placeholder="自動"></label>
+            <label class="f">回金固定金額（填了就不用 %）<input type="number" id="q_refFix" data-b="src.refFix" data-num min="0" placeholder="例：5000"></label>   <!-- 2026-12-02 Nicole：NTPTP01 回金 $5,000 給原婚顧 → 可以直接填金額 -->
             <label class="f">單台回金上限（留空＝不限）<input type="number" id="q_refcap" data-b="src.capCar" placeholder="例：1000"></label>
           </div>
           <datalist id="vendorList"></datalist><datalist id="bankList"></datalist><datalist id="refList"></datalist>
@@ -579,11 +697,12 @@ nav.tabs button{scroll-snap-align:start}
       <h3>多張單一起找司機 <small>先選日期，再選同車款、同顏色，勾選要一起派的單，產生一則訊息貼到司機群組</small></h3>
       <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
         <input type="date" id="bfDate" style="width:auto">
-        <select id="bfModel" style="width:auto"></select>
+        <select id="bfModel" style="width:auto" hidden></select>
         <select id="bfColor" style="width:auto"></select>
         <select id="bfArea" style="width:auto"><option value="">全部地區</option><option value="北部">北部（基北北桃竹宜）</option><option value="中部">中部（苗中彰投雲）</option><option value="南部">南部（嘉南高屏）</option><option value="東部">東部（花東）</option></select>
         <label class="row" style="gap:6px"><input type="checkbox" id="bfOpen" checked style="width:auto">只找還沒派司機的車</label>
       </div>
+      <div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center"><span class="hint" style="margin:0">車款</span><div class="seg" id="bfModelSeg"></div></div>   <!-- 2026-12-03 Nicole：多張單找司機依車款篩選 -->
       <div class="row" style="gap:8px;margin-bottom:8px"><button class="btn sm" id="bfAll">全選</button><button class="btn sm" id="bfNone">取消全選</button></div>
       <div id="bfList"></div>
       <div class="row" style="justify-content:space-between;margin:12px 0 8px"><b>找司機訊息（多張）</b><button class="btn sm pri" data-copy="bfOut">複製</button></div>
@@ -609,6 +728,7 @@ nav.tabs button{scroll-snap-align:start}
         <div class="row" style="gap:12px;margin-bottom:8px;flex-wrap:wrap"><div class="seg" id="findM"></div><label class="row" style="gap:6px;font-size:0.867rem;color:var(--muted)"><input type="checkbox" id="findMain" style="width:auto"> 主禮車（備註車頭彩／門把彩／對講機）</label></div>
         <div class="row" style="gap:14px;margin-bottom:8px;flex-wrap:wrap;font-size:0.867rem"><span class="hint" style="margin:0">條件：</span><label class="row" style="gap:6px"><input type="checkbox" data-freq="noMulti" style="width:auto"> 勿多元</label><label class="row" style="gap:6px"><input type="checkbox" data-freq="oem" style="width:auto"> 原廠車漆</label><label class="row" style="gap:6px"><input type="checkbox" data-freq="multiOk" style="width:auto"> 多元可</label></div>
         <div class="row" style="justify-content:space-between;margin-bottom:8px"><span></span><button class="btn sm pri" data-copy="outFind">複製</button></div>
+        <div id="findHrsWarn" class="hint" hidden style="margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#fbeee6;color:#8a3a1a"></div>
         <pre class="out" id="outFind"></pre>
       </div>
     </div>
@@ -803,6 +923,8 @@ nav.tabs button{scroll-snap-align:start}
             <label class="f">Email<input data-s="email" id="s_email"></label>
             <label class="f wide">匯款資訊<textarea data-s="bank" id="s_bank" rows="3"></textarea></label>
             <label class="f wide row" style="gap:8px;align-items:center;flex-direction:row"><input type="checkbox" id="s_ecpayOn" style="width:auto"> 訂金改用綠界 ATM 付款連結（報價、催訂金訊息不再放銀行帳號）</label>
+            <label class="f wide row" style="gap:8px;align-items:center;flex-direction:row"><input type="checkbox" id="s_ecpayPause" style="width:auto"> 綠界 30 天額度已滿，暫停綠界，訂金改收匯款（額度恢復後取消勾選）</label>
+            <p class="hint wide" id="ecpUse"></p>
             <label class="f wide">綠界付款連結網址（選填，轉接站架好後填）<input data-s="payBase" id="s_payBase" placeholder="例：https://nwc-pay.xxx.workers.dev"></label>
             <label class="f wide">備用匯款帳戶（快捷按鈕用）<textarea data-s="bankAlt" id="s_bankAlt" rows="3"></textarea></label>
             <label class="f wide">尾款匯款帳戶（服務確認單用，顯示為「禮車幹部帳戶」；空白＝用上面的匯款資訊）<textarea data-s="bankBal" id="s_bankBal" rows="3" placeholder="銀行名稱（代碼）／分行&#10;帳號：&#10;戶名："></textarea></label>
@@ -1225,8 +1347,10 @@ nav.tabs button{scroll-snap-align:start}
 <script>
 (function(){
 'use strict';
-let MODELS=[],MNAME={},MABBR={},MBRAND={};
-function rebuildModels(){MODELS=S.models.map(m=>m.id);MNAME={};MABBR={};MBRAND={};S.models.forEach(m=>{MNAME[m.id]=m.name;MABBR[m.id]=m.abbr||m.name;MBRAND[m.id]=m.brand||''})}
+let MODELS=[],MNAME={},MNAMEF={},MABBR={},MBRAND={};
+/* 2026-12-05 Nicole：車款年份只在報價圖、官網需要，系統其他地方（確認單、派車單、合約、訊息）一律不顯示年份；MNAMEF＝設定裡的完整名稱（含年份），只拿來比對 */
+const noYr=n=>String(n||'').replace(/\s*[（(]\s*(?:19|20)\d{2}(?:\s*[-–~～至]\s*(?:(?:19|20)?\d{2}|今))?\s*[)）]/g,'').trim();
+function rebuildModels(){MODELS=S.models.map(m=>m.id);MNAME={};MNAMEF={};MABBR={};MBRAND={};S.models.forEach(m=>{MNAMEF[m.id]=m.name;MNAME[m.id]=noYr(m.name);MABBR[m.id]=noYr(m.abbr||m.name);MBRAND[m.id]=m.brand||''})}
 const MK=['price','p2','short','p1','ptrip','ot','seats'],DK=['h1','h15','h2','h3','ot05','ot15','ot1','trip','tripOt'];
 const ROLES=['前導車','主禮車','伴娘車','貴賓接送車','親友車','其他'];   /* 2026-12-10 Nicole：車序加「貴賓接送車」 */
 const ROLE_EN={'前導車':'Lead car','主禮車':'Main bridal car','伴娘車':'Bridesmaid car','貴賓接送車':'VIP shuttle car','親友車':'Family car','其他':'Car'};
@@ -1261,7 +1385,7 @@ const DEF_S={
   bank:'將來銀行(823)  | 營業部(1688)\n帳號：8865-36668-36668',
   formBase:'https://docs.google.com/forms/d/e/1FAIpQLSd0D0W-WIzil0gGTuESCXCBMzMCnLObm6dwGMC_8WA5ehtqgA/viewform',
   formEntry:'entry.1145960587',
-  ecpayOn:false,payBase:'',
+  ecpayOn:false,ecpayPause:false,payBase:'',
   bankAlt:'中國信託 822 城北分行\n帳號 200-54023678-1\n戶名 金大春有限公司'
 };
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -1331,7 +1455,12 @@ function renderFdBar(){if(FDRAFT&&o&&FDRAFT.id!==o.id){fdCommit(true);toast('上
 ['input','change','click'].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(!t||!t.closest)return;if(t.closest('#fdBar')||t.closest('.fdBar2')||t.closest('#eqWarn'))return;if(!t.closest('.flowEdit')&&!t.closest('.fdZone'))return;if(ev==='click'&&!t.closest('button'))return;fdBegin()},true));
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fd]');if(!b)return;if(b.dataset.fd==='save')fdCommit();else fdCancel()});
 window.addEventListener('beforeunload',e=>{if(FDRAFT){e.preventDefault();e.returnValue=''}});
-function save(){try{if(!ptTyping())ptMerge(o)}catch(_){}if(FDRAFT&&o&&FDRAFT.id===o.id){o.updated=Date.now();DB.orders[o.id]=o;setTimeout(renderFdBar,0);return}o.updated=Date.now();DB.cur=o.id;DB.orders[o.id]=o;store('nwcw_orders',DB);pushSync();drvAutoQ()}
+/* 2026-11-23 Nicole：「客人怎麼找到我們」自動判斷，不用手填（手動選的不覆蓋）：婚顧欄有填→婚顧／廠商介紹；同業→同業；FB／IG 進來→FB／IG；訊息有「來源：官網」→官網；提到 Google／搜尋→Google 搜尋／地圖 */
+function autoSrc(x){if(!x||x.sample)return false;const s=x.src=x.src||{};if(s.from)return false;const ch=String((x.c&&x.c.channel)||''),t=[JSON.stringify(x.need||''),x.note||'',x.inqText||''].join(' ');let v='';
+  if(s.vendor||s.agent||s.ref)v='婚顧／廠商介紹';else if(ch==='同業')v='同業';else if(/^FB$/i.test(ch))v='FB';else if(/^IG$/i.test(ch))v='IG';
+  else if(/來源[:：]\s*官網/.test(t))v='官網';else if(/google|谷歌|估狗|搜尋到|搜尋看到/i.test(t))v='Google 搜尋／地圖';
+  if(!v)return false;s.from=v;s.fromAuto=1;return true}
+function save(){try{autoSrc(o)}catch(_){}try{if(!ptTyping())ptMerge(o)}catch(_){}if(FDRAFT&&o&&FDRAFT.id===o.id){o.updated=Date.now();DB.orders[o.id]=o;setTimeout(renderFdBar,0);return}o.updated=Date.now();DB.cur=o.id;DB.orders[o.id]=o;store('nwcw_orders',DB);pushSync();drvAutoQ()}
 function saveS(){if(syncReady)S._ts=Date.now();store('nwcw_settings',S);pushSync()}
 let syncReady=false,syncBusy=false,syncTimer=null,syncAgain=false;
 function syncStat(t){const el=$('btnSync');if(el)el.textContent=t}
@@ -1432,7 +1561,7 @@ async function doSync(){if(!S.driveUrl&&DEF_S.driveUrl)S.driveUrl=DEF_S.driveUrl
     DB.cur=o.id;store('nwcw_orders',DB);if(cur)loadOrder();else renderOrderSel();try{renderCfFlow()}catch(_){}setTimeout(()=>{cfGeoRun().catch(e=>console.warn(e))},1500);openFromHash();
     try{if(ttDrvSync())upN=true}catch(e){console.warn(e)}   // 2026-10-20 TimeTree 2768：答維正的趟次先存好司機派車單文字
     if(upN)syncAgain=true;
-    const d=new Date();syncStat(`已同步 ${p2(d.getHours())}:${p2(d.getMinutes())}`)}
+    const d=new Date();window.__syncOkAt=Date.now();syncStat(`已同步 ${p2(d.getHours())}:${p2(d.getMinutes())}`)}
   catch(e){syncStat('同步失敗，點我重試');console.warn(e)}finally{syncBusy=false;if(syncAgain){syncAgain=false;pushSync()}}}
 
 /* ---------- helpers ---------- */
@@ -1464,8 +1593,10 @@ function busCounties(x){const r=[];(x.busStops||[]).forEach(t=>{if(t)['from','vi
 function codeOf(x){return (x.code||autoCode(x)||'').toUpperCase()}
 /* 同日期＋同縣市代碼的第幾組：第一次決定後就固定，刪掉別張單也不會變號 */
 function autoSeq(x){const key=dstr(x)+codeOf(x);if(x._seqKey===key&&x._seq)return x._seq;
-  let mx=0;Object.values(DB.orders).forEach(y=>{if(y.id===x.id)return;if(dstr(y)+codeOf(y)===key)mx=Math.max(mx,num(y.seq||autoSeq(y)))});
-  x._seqKey=key;x._seq=p2(mx+1);return x._seq}
+  /* 2026-11-26 兩張同日同縣市、都還沒編號的單會互相呼叫 → 無限遞迴讓整個系統當掉（最近詢問讀不到、同步停住）；正在算的單先跳過 */
+  if(x._seqBusy)return '';x._seqBusy=1;
+  try{let mx=0;Object.values(DB.orders).forEach(y=>{if(y.id===x.id||y._seqBusy)return;if(dstr(y)+codeOf(y)===key)mx=Math.max(mx,num(y.seq||autoSeq(y)))});
+  x._seqKey=key;x._seq=p2(mx+1);return x._seq}finally{delete x._seqBusy}}
 function seqOf(x){return x.seq?p2(num(x.seq)||x.seq):autoSeq(x)}
 function orderNo(x){return dstr(x)+codeOf(x)+seqOf(x)}
 /* 地址前面常夾時間或說明（例：「8:30新郎家 屏東縣屏東市…」），縣市不一定在開頭，所以整段搜尋 */
@@ -1508,7 +1639,7 @@ function formAutoOne(x,fd){if(x.bus)return busFormAuto(x,fd);const res=fdRes(fd)
 function formAutoAll(all){const M=fdMap(),cnt={},out=[],today=new Date().toISOString().slice(0,10);
   Object.values(DB.orders).forEach(x=>{if(x.sample||x.lost)return;const k=normNo(orderNo(x));cnt[k]=(cnt[k]||0)+1});
   Object.values(DB.orders).forEach(x=>{if(x.sample||x.lost||!x.date||x.date<today)return;const k=normNo(orderNo(x)),fd=M[k];if(!fd||!fd.f)return;
-    if(normNo(fd.f.no)!==k||cnt[k]>1)return;if(+fd.at<=(+x.formApplied||0))return;if(Array.isArray(all)&&all.indexOf(k)<0)return;if(!all&&+fd.at<FORM_AUTO_SINCE)return;if(+x.cfApplyAt>=+fd.at)return;
+    if(normNo(fd.f.no)!==k||cnt[k]>1)return;if(+fd.at<=(+x.formApplied||0)&&!(x.bus&&isShut(x)&&/"cN1":"[^"]/.test(String(fd.f.busJ||''))&&!(Array.isArray(x.busStops)&&x.busStops.some(r=>r&&r.cN1))))return;if(Array.isArray(all)&&all.indexOf(k)<0)return;if(!all&&+fd.at<FORM_AUTO_SINCE)return;if(+x.cfApplyAt>=+fd.at)return;
     try{if(all&&!(+x.formApplied)){const tr=formAutoOne(clone(x),fd);if(!tr.fills.length)return}out.push({x,r:formAutoOne(x,fd)})}catch(e){console.warn('formAuto',orderNo(x),e)}});return out}
 function renderFormAutoMsg(){const el=$('formAutoMsg');if(!el||!o)return;const a=o.formAuto;el.hidden=!a;if(!a)return;const d=new Date(a.at);
   el.innerHTML=`已於 ${p2(d.getMonth()+1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())} 自動帶入客人填寫頁：${esc(a.fills.length?a.fills.join('、'):'沒有空白欄位需要補')}`+(a.diffs.length?`<br><b style="color:#A0453A">跟合約不同（沒有覆蓋，請核對）：</b><br>${a.diffs.map(esc).join('<br>')}`:'')}
@@ -1566,7 +1697,7 @@ function vLabel(x){const v=(x.src&&x.src.vendor||'').trim();if(!v)return '';cons
 function isPrivCh(ch){return ch==='私人LINE'||ch==='其他'}
 function chName(ch){return ch==='其他'?'私客其他管道':'私人 LINE'}
 /* 2026-10-20 Nicole：訂單清單後面寫目前進度（同業單不寫已出合約） */
-function progLabel(x){const st=stageOf(x);if(st==='lost'||st==='done')return STAGE_LABEL[st];const noDrv=!(x.fleet||[]).length||x.fleet.some(f=>!String(f.driver||'').trim());
+function progLabel(x){const st=stageOf(x);if(x&&x.mergedInto)return '已合併訂單';if(st==='lost'||st==='done')return STAGE_LABEL[st];const noDrv=!(x.fleet||[]).length||x.fleet.some(f=>!String(f.driver||'').trim());
   if(x.partner){const g=x.partner.stage;if(g==='ask')return '同業詢問中';if(g==='held')return '待同業補派單';if(noDrv)return '未派司機';return x.pubAt?'已發派車單':'派車單未發'}
   const mon=isMonthly(x)&&(st==='noform'||st==='nocontract');   /* 2026-12-09 nTai：月結單不寫開單未付款／已收訂，寫下一個步驟或「月結」 */
   if(st!=='ready'&&!mon)return STAGE_LABEL[st]||'';const M=(typeof MEMOS!=='undefined'&&MEMOS[normNo(orderNo(x))])||{};
@@ -1599,8 +1730,10 @@ function bwC(x){return isShut(x)?'婚宴貴賓接送':'遊覽車'}   /* 2026-11-
 const SHUTTLE_CL_DEF='所有車輛皆附司機，司機著正式服裝，車上備有礦泉水。\n司機會提早 5 分鐘抵達上車地點等候，並協助長輩貴賓上下車。\n各車上車時間如尚未確定，請確認後提供：每台的上車時間（宴前）、宴後回程大約的出發時間、每台乘車貴賓的姓名與聯絡電話。\n提供 15 分鐘免費等候，超過後酌收 NT$300／每 15 分鐘。\n出發前一天會提供車輛資訊及司機聯絡方式。\n確認預約後會再提供訂金資訊，完成後即保留車輛。\n行程異動請於用車前三天電話或 Line 告知。\n此報價單暨合約書為現金價格，不含發票 5% 營業稅。\n付訂金當日起取消用車，則不退回。\n本公司非常重視服務流程與品質，若訂車人未透過本公司窗口直接與司機有任何協議，如產生糾紛或其他衍生相關問題，本公司將不負擔任何賠償責任。';
 function shuttleCl(){return String(S.shuttleCl==null?SHUTTLE_CL_DEF:S.shuttleCl).split('\n').map(t=>t.trim()).filter(Boolean)}
 /* 2026-10-28 Nicole：遊覽車行程：時間 上車 → 中停 → 下車，一段一列 */
-function busStopLines(x){if(isShut(x)){const T=v=>String(v||'').trim();return [].concat(...(Array.isArray(x.busStops)?x.busStops:[]).filter(r=>r&&(T(r.from)||T(r.to))).map((r,i)=>{const n=`第 ${i+1} 車 `,go=n+'去程 '+(T(r.t)?T(r.t)+' ':'')+['上車：'+(T(r.from)||'待定'),'下車：'+(T(r.to)||'待定')].join(' → ')+(T(r.cName)||T(r.cPhone)?`（乘車負責人：${[T(r.cName),T(r.cPhone)].filter(Boolean).join(' ')}）`:'');
-    if(r.noRet)return [go,n+'不需要回程'];return [go,n+'回程 '+(T(r.rt)||'時間待定')+' '+['上車：'+(T(r.rfrom)||T(r.to)||'待定'),'下車：'+(T(r.rto)||T(r.from)||'待定')].join(' → ')]}))}   /* 2026-11-12 Nicole：婚宴接送每台去程＋回程，回程地點預設＝去程反過來 */
+function busStopLines(x){if(isShut(x)){const T=v=>String(v||'').trim();return [].concat(...(Array.isArray(x.busStops)?x.busStops:[]).filter(r=>r&&(T(r.from)||T(r.to))).map((r,i)=>{const n=`第 ${i+1} 車 `,go=n+'去程 '+(T(r.t)?T(r.t)+' ':'')+['上車：'+(T(r.from)||'待定'),'下車：'+(T(r.to)||'待定')].join(' → ')+(T(r.cName)||T(r.cPhone)?`（乘車負責人：${[T(r.cName),T(r.cPhone)].filter(Boolean).join(' ')}）`:'')+(T(r.cN1)||T(r.cP1)?` | 聯絡人:${[T(r.cN1),T(r.cP1)].filter(Boolean).join(' ')}`:'')+(T(r.cX1)?` | ${T(r.cX1)} 人`:'');
+    const bk=T(r.cM)?[n+'備註:'+T(r.cM)]:[];
+    if(r.noRet)return [go,n+'不需要回程',...bk];const rc=r.rSame===''&&(T(r.cN2)||T(r.cP2))?` | 聯絡人:${[T(r.cN2),T(r.cP2)].filter(Boolean).join(' ')}`+(T(r.cX2)?` | ${T(r.cX2)} 人`:''):(T(r.cN1)||T(r.cP1)?` | 聯絡人:${[T(r.cN1),T(r.cP1)].filter(Boolean).join(' ')}`+(T(r.cX1)?` | ${T(r.cX1)} 人`:''):'');
+    return [go,n+'回程 '+(T(r.rt)||'時間待定')+' '+['上車：'+(T(r.rfrom)||T(r.to)||'待定'),'下車：'+(T(r.rto)||T(r.from)||'待定')].join(' → ')+rc,...bk]}))}   /* 2026-11-12 Nicole：婚宴接送每台去程＋回程，回程地點預設＝去程反過來 */
   return (Array.isArray(x.busStops)?x.busStops:[]).filter(r=>r&&(String(r.from||'').trim()||String(r.to||'').trim())).map((r,i)=>{const t=String(r.t||'').trim(),f=String(r.from||'').trim(),v=String(r.via||'').trim(),d=String(r.to||'').trim();return (isShut(x)?`第 ${i+1} 車 `:'')+(t?t+' ':'')+[f?'上車：'+f:'',v?'中停：'+v:'',d?'下車：'+d:''].filter(Boolean).join(' → ')})}
 function busRouteLines(x){return [...busStopLines(x),...String(x.busRoute||'').split('\n').map(t=>t.trim()).filter(Boolean)]}
 function busRows(x){return (x&&x.bus&&Array.isArray(x.busLines)?x.busLines:[]).filter(l=>l&&num(l.q)>0&&(!isShut(x)||(x.shuttleBus?shBusKind(l.m):!shBusKind(l.m))))}
@@ -1632,7 +1765,7 @@ function calc(x){
     else deposit=ceil100((dTot-cane)*num(S.depPct)/100)}
   else if(S.depMode==='driver'&&dok&&dsum0<dTot)deposit=dTot-dsum0;
   else deposit=ceil100(dTot*num(S.depPct)/100);
-  const planFee=base+ot-disc;let refAmt=Math.round(planFee*refRate(x)/100),refCapTxt='';
+  const planFee=base+ot-disc;let refAmt=(vendorOf(x)&&num(x.src.refFix)>0)?num(x.src.refFix):Math.round(planFee*refRate(x)/100),refCapTxt='';
   /* 2026-11-05 Nicole：單台禮車回金上限（例 $1,000）→ 每台各自算 % 再封頂，明細附說明 */
   {const cap=num(x.src&&x.src.capCar),rt=refRate(x);if(cap>0&&rt>0){let sm=0;const parts=[];MODELS.forEach(m=>{const k=num(x.cars[m]);if(!k)return;const pv=cPrice(m,x.hours).v,each=Math.round(pv*rt/100),c=Math.min(each,cap);sm+=c*k;parts.push(`${MNAME[m]} ${money(pv)}*${rt}%=${money(each)}${each>cap?`→上限 ${money(cap)}`:''}${k>1?` ×${k}=${money(c*k)}`:''}`)});if(sm<refAmt){refAmt=sm;refCapTxt=`單台禮車回金上限 ${money(cap)}：`+parts.join('、')}}}
   const mon=isMonthly(x);const onsite=red+cane;const bill=total-onsite;
@@ -1643,7 +1776,7 @@ function calcBus(x){const n=busN(x),base=busRows(x).reduce((a,l)=>a+num(l.q)*num
   const pre=base+extras-disc,tax=x.invoice?Math.round(pre*0.05):0,total=pre+tax;
   const mon=isMonthly(x),dTot=total-sumX(x,lateX(x));let deposit;
   if(x.depOverride!==''&&x.depOverride!=null)deposit=num(x.depOverride);else if(mon)deposit=0;else deposit=dTot;
-  const planFee=base-disc,refAmt=Math.round(planFee*refRate(x)/100),onsite=0,bill=total,dsum=num(x.busCost),dok=dsum>0;
+  const planFee=base-disc,refAmt=(vendorOf(x)&&num(x.src.refFix)>0)?num(x.src.refFix):Math.round(planFee*refRate(x)/100),onsite=0,bill=total,dsum=num(x.busCost),dok=dsum>0;
   return{colorAdd,planFee,refAmt,mon,onsite,bill,vb:null,n,b:null,eh:0,miss:[],base,listBase:base,ot,zone,cane,deco,extras,red,disc,tax,total,deposit,balance:mon?onsite:total-deposit,rent:total,dsum,dok,bus:true}}
 
 /* 2026-10-20 尾款有加時：寫成「$11,000+加時 1HR $1,200+$800*2=$13,800」 */
@@ -1727,13 +1860,15 @@ function busQuote(x,lang){const r=calc(x),f=busFeeLines(x,lang),d=x.date?fmtDate
   return [`【好好禮車 遊覽車接駁報價】`,`用車日期：${d}`,`用車方式：遊覽車接駁（一天一口價）`,`預約車型：${busText(x,'zh')}`,...(rt.length?['行程：',...rt]:[]),`費用明細：`,...f,`合計=${money(r.total)}`,
     r.deposit&&r.deposit!==r.total?`訂金：${money(r.deposit)}（尾款 ${money(r.balance)}）`:'',...qNotes(x,'＊'),
     r.mon?`＊車資由${v.name}統一結算，無需匯款訂金`:'',x.invoice?'＊以上含發票 5% 營業稅':'＊以上為現金價，不含發票 5% 營業稅'].filter(s=>s!=='').join('\n')}
+/* 2026-12-02 Nicole：加時車款不用寫年份，太冗長 */
 function otRates(x,lang){const ms=MODELS.filter(m=>num(x.cars[m])>0),half=+x.hours>0&&+x.hours<3;   // 2026-10-18 短時數方案（90 分鐘等）加時是每 0.5 小時收一小時費用
-  return ms.map(m=>`${MNAME[m]} ${money(S.ot[m],lang)}${half?(lang==='en'?'/30 min':lang==='ja'?'/30分':'/0.5 時'):(lang==='en'?'/hr':lang==='ja'?'/時間':'/時')}`).join(lang==='en'?', ':'、')}
+  return ms.map(m=>`${String(MNAME[m]).replace(/\s*\(\d{4}\s*-\s*\d{4}\)/g,'')} ${money(S.ot[m],lang)}${half?(lang==='en'?'/30 min':lang==='ja'?'/30分':'/0.5 時'):(lang==='en'?'/hr':lang==='ja'?'/時間':'/時')}`).join(lang==='en'?', ':'、')}
 
 /* ---------- messages ---------- */
 function defRoute(x){const c=x.c||{},C=!!String(c.o1||'').trim(),b=x.backHome!==false;return C?(b?['A','B','A','C']:['A','B','C']):(b?['A','B','A']:['A','B'])}
 function routeKeys(x){const p=normPath(x.path).split(' - ').filter(Boolean);return p.length?p:defRoute(x)}
-function routeLine(x,lang){const ks=routeKeys(x);if(ks.length<2)return '';const P=ptNames(x);
+function routeLine(x,lang){if(+x.hours<3&&!['meet','wed','o1','o2'].some(f=>String((x.c||{})[f]||'').trim()))return '';   /* 2026-12-02 Nicole：短時數方案(婚宴接送等)沒填地址就不放預設的「男方家 → 女方家」流程 */
+  const ks=routeKeys(x);if(ks.length<2)return '';const P=ptNames(x);
   const N=lang==='en'?{A:"Groom's home",B:"Bride's home",C:P.C==='餐廳'?'Restaurant':P.C,D:P.D}:lang==='ja'?{A:'新郎宅',B:'新婦宅',C:P.C==='餐廳'?'レストラン':P.C,D:P.D}:{A:'男方家',B:'女方家',C:P.C,D:P.D};
   /* 2026-10-14 報價流程加地區：「苗栗後龍（男方家）→ 南投國姓（女方家）→ 苗栗後龍（餐廳）」；地址沒寫鄉鎮就只顯示原名稱；英文版不加 */
   const c=x.c||{},F={A:'meet',B:'wed',C:'o1',D:'o2'};const ar=k=>{const f=F[k];if(!f||lang==='en')return '';return quoteArea(c[f+'S']||c[f]||'')};
@@ -1749,7 +1884,7 @@ function qRef(x,body){if(!x||x.sample)return'';const c=findCode(x);if(!c)return'
 /* 2026-11-12 Nicole：報價的括號一律半形 ( ) */
 function lang_q(b){return /見積|お見積/.test(String(b||''))?'ja':'zh'}
 function qHalf(t,lang){return lang==='ja'?t:String(t||'').replace(/（/g,'(').replace(/）/g,')')}
-function quoteBody(x,lang){return qHalf(quoteBody0(x,lang),lang)}
+function quoteBody(x,lang){return qHalf(quoteBody0(x,lang),lang).replace(/\s*\(\d{4}\s*-\s*\d{4}\)/g,'').replace(/[（]/g,'(').replace(/[）]/g,')').replace(/\(改\)/g,'(改款)').replace(/\b([A-Z]\d{2,3}[A-Z]?)\s*改(?!款)/g,'$1(改款)')}   /* 2026-12-02 Nicole：報價單車款都不要寫年份；(改) 寫成 (改款)；括弧一律半形 */
 function quoteBody0(x,lang){if(x&&x.bus)return busQuote(x,lang);if(lang==='zh'&&!x.__alt&&qAltList(x).length)return quoteMultiBody(x);   /* 2026-10-28 Nicole：遊覽車接駁單 */
  const r=calc(x),f=feeLines(x,lang,1);const rt=routeLine(x,lang),tk=num(x.tripKm),zb=num(S.zBase||35),zr=num(S.zRate||500),zu=num(S.zRound)||0,oneWay=+x.hours===0;
  const kmL=lang==='en'?[rt?`Route: ${rt}`:'',tk?`Estimated distance: approx. ${tk} km`:'']:lang==='ja'?[rt?`ルート：${rt}`:'',tk?`予想走行距離：約 ${tk}km`:'']:[rt?`預計流程：${rt}`:'',tk?`預估里程：約 ${tk} 公里`:''];
@@ -1768,7 +1903,9 @@ function quoteBody0(x,lang){if(x&&x.bus)return busQuote(x,lang);if(lang==='zh'&&
 
 /* 2026-11-04 Nicole：客人在考慮好幾個方案 → 報價可以「新增方案」，最多三個方案一起複製給客人 */
 function qAltList(x){return ((x&&x.qAlts)||[]).filter(a=>a&&a.cars&&Object.keys(a.cars).some(k=>num(a.cars[k])>0))}
-function quoteMultiBody(x){const CN=['一','二','三'];const P=[x].concat(qAltList(x).slice(0,2).map(a=>Object.assign({},x,{cars:Object.assign({},a.cars),depOverride:''})));
+/* 2026-12-06 Nicole：其他方案可以各自設「車色加價」「不套用折扣」(例：方案一套餐優惠＋黑色免收，方案二 Model 3 黑色 +$800) */
+function qAltX(x,a){const d=(a.disc!=null&&a.disc!=='')?num(a.disc):(a.noDisc?0:null);return Object.assign({},x,{cars:Object.assign({},a.cars),depOverride:''},a.colorAdd?{colorMode:'add'}:{},d!=null?{discName:d?(x.discName||'套餐優惠'):'',discAmt:d}:{})}
+function quoteMultiBody(x){const CN=['一','二','三'];const P=[x].concat(qAltList(x).slice(0,2).map(a=>qAltX(x,a)));   /* 2026-12-02 Nicole：賓士方案也照樣列「指定顏色」(早鳥等優惠免收) */
   const B=P.map(p=>quoteBody(Object.assign({},p,{__alt:1}),'zh').split('\n'));
   const isKm=l=>/^預計流程：|^預估里程：/.test(l),isNote=l=>/^＊|^溫馨提醒/.test(l)||l==='';
   const L0=B[0],ci=L0.findIndex(l=>/^預約車款：/.test(l));
@@ -1780,7 +1917,7 @@ function quoteMultiBody(x){const CN=['一','二','三'];const P=[x].concat(qAltL
   return ['【好好禮車 報價】',...head,...km,'',...[].concat(...P.map((p,i)=>[`【方案${CN[i]}】`,...plan(B[i]),''])),...notes].join('\n').replace(/\n{3,}/g,'\n\n').trim()}
 function renderQAlts(){const bx=$('qAltBox');if(!bx||!o)return;if(o.bus){bx.innerHTML='';return}const A=o.qAlts||[];
   const opt=sel=>MODELS.map(m=>`<option value="${m}"${m===sel?' selected':''}>${esc(MNAME[m]||m)}</option>`).join('');
-  const blk=(a,i)=>{const rows=Object.keys(a.cars||{});return `<div class="sum" style="margin-top:8px"><div class="row" style="justify-content:space-between;align-items:center"><b>方案${['二','三'][i]}</b><button class="btn sm" type="button" data-qadel="${i}">✕ 刪除方案</button></div>${rows.map(m=>`<div class="row" style="gap:6px;margin-top:6px;align-items:center"><select data-qam="${i}:${m}" style="flex:1;min-width:0">${opt(m)}</select><input type="number" min="0" max="20" data-qaq="${i}:${m}" value="${num(a.cars[m])}" style="width:64px"><span>台</span><button class="btn sm" type="button" data-qarm="${i}:${m}" aria-label="移除車款">✕</button></div>`).join('')}<button class="btn sm" type="button" data-qaadd="${i}" style="margin-top:6px">＋ 加車款</button><div class="hint" style="margin:4px 0 0">${(()=>{try{const r=calc(Object.assign({},o,{cars:a.cars,depOverride:''}));return `合計 ${money(r.total)}`}catch(_){return ''}})()}</div></div>`};
+  const blk=(a,i)=>{const rows=Object.keys(a.cars||{});return `<div class="sum" style="margin-top:8px"><div class="row" style="justify-content:space-between;align-items:center"><b>方案${['二','三'][i]}</b><button class="btn sm" type="button" data-qadel="${i}">✕ 刪除方案</button></div>${rows.map(m=>`<div class="row" style="gap:6px;margin-top:6px;align-items:center"><select data-qam="${i}:${m}" style="flex:1;min-width:0">${opt(m)}</select><input type="number" min="0" max="20" data-qaq="${i}:${m}" value="${num(a.cars[m])}" style="width:64px"><span>台</span><button class="btn sm" type="button" data-qarm="${i}:${m}" aria-label="移除車款">✕</button></div>`).join('')}<button class="btn sm" type="button" data-qaadd="${i}" style="margin-top:6px">＋ 加車款</button><div class="row" style="gap:12px;margin-top:6px;flex-wrap:wrap"><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-qaco="${i}"${a.colorAdd?' checked':''} style="width:auto">車色加價(不免收)</label><label style="display:flex;gap:4px;align-items:center">折扣金額<input type="number" min="0" step="100" data-qadisc="${i}" value="${(a.disc!=null&&a.disc!=='')?num(a.disc):(a.noDisc?0:'')}" placeholder="同方案一" style="width:90px"></label></div><div class="hint" style="margin:4px 0 0">${(()=>{try{const r=calc(qAltX(o,a));return `合計 ${money(r.total)}`}catch(_){return ''}})()}</div></div>`};
   bx.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><span class="hint" style="margin:0">${A.length?'方案一＝上面選的車款；三個方案會合在同一則報價':'客人在考慮其他方案？可以一起報價'}</span>${A.length<2?'<button class="btn sm" type="button" id="qaNew">＋ 新增方案</button>':''}</div>${A.map(blk).join('')}`}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#qaNew,[data-qadel],[data-qaadd],[data-qarm]');if(!t||!o)return;o.qAlts=o.qAlts||[];
   if(t.id==='qaNew'){if(o.qAlts.length<2){const c={};const m=MODELS.find(z=>!num(o.cars[z]))||MODELS[0];c[m]=1;o.qAlts.push({cars:c})}}
@@ -1791,15 +1928,19 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!o||!o.qAlts)return;
   if(t.dataset.qaq!=null){const [i,m]=t.dataset.qaq.split(':');o.qAlts[+i].cars[m]=Math.max(0,num(t.value))}
   else if(t.dataset.qam!=null){const [i,m]=t.dataset.qam.split(':'),a=o.qAlts[+i],q=a.cars[m];if(t.value!==m&&!(t.value in a.cars)){delete a.cars[m];a.cars[t.value]=q||1}}
+  else if(t.dataset.qaco!=null)o.qAlts[+t.dataset.qaco].colorAdd=t.checked;
+  else if(t.dataset.qadisc!=null){const a=o.qAlts[+t.dataset.qadisc];a.disc=t.value===''?'':Math.max(0,num(t.value));delete a.noDisc}
   else return;o.sample=false;save();renderAll()});
 /* 綠界：訂金付款連結 */
 /* 2026-10-28 Nicole：報價備註，一行一點，報價與合約共用 */
 function qNotes(x,pre){return String(x.qNote||'').split('\n').map(t=>t.trim()).filter(Boolean).map(t=>pre+t)}
 function payLink(x){const b=String(S.payBase||'').trim().replace(/\/$/,'');return b?`${b}/p/${x.id}`:`${S.driveUrl}?action=pay&id=${encodeURIComponent(x.id)}`}
-function useEcpay(x){return !!S.ecpayOn&&!x.partner&&!isMonthly(x)}
+function useEcpay(x){return !!S.ecpayOn&&!S.ecpayPause&&!x.partner&&!isMonthly(x)}   /* 2026-11-24 Nicole: 綠界 30 天額度滿 → 暫停, 訂金改收匯款 (不升特約、不加手續費) */
+function ecpUsed30(){const now=Date.now();let s=0,n=0;Object.values((DB&&DB.orders)||{}).forEach(x=>{const p=x&&x.ecpayPaid;if(!p||p.stage)return;const t=Date.parse(String(p.at||'').replace(/\//g,'-').replace(' ','T'));if(t&&now-t<30*864e5){s+=num(p.amt);n++;}});return {s,n}}
 function bankAltText(x){const r=calc(x);return [`若轉帳連結無法使用，也可以匯款至以下帳戶：`,S.bankAlt||S.bank,`金額：${money(r.deposit)}（訂單 ${orderNo(x)} 訂金）`,'',`匯款後請告訴我們匯款帳號後五碼，我們確認後馬上為您保留車輛🙏`].join('\n')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#btnBankAlt');if(!b)return;clip(bankAltText(o));toast('已複製匯款帳號訊息')});
-{const _raE=renderAll;renderAll=function(){_raE.apply(this,arguments);try{const cb=$('s_ecpayOn');if(cb)cb.checked=!!S.ecpayOn;const st=$('ecpSt');if(st){const p=o.ecpayPaid;st.textContent=p?`✅ 綠界已入帳 ${money(p.amt)}（${p.at||''}）${p.stage?'［測試］':''}`:(useEcpay(o)&&!o.paid?'訂金走綠界連結，入帳後自動標記已收訂':'');}}catch(err){console.warn(err)}}}
+{const _raE=renderAll;renderAll=function(){_raE.apply(this,arguments);try{const cb=$('s_ecpayOn');if(cb)cb.checked=!!S.ecpayOn;const cp=$('s_ecpayPause');if(cp)cp.checked=!!S.ecpayPause;const eu=$('ecpUse');if(eu){const u=ecpUsed30();eu.textContent=`近 30 天婚禮訂單綠界已收 ${money(u.s)} (${u.n} 筆, 準確總額以綠界後台為準)`;}const st=$('ecpSt');if(st){const p=o.ecpayPaid;st.textContent=p?`✅ 綠界已入帳 ${money(p.amt)}（${p.at||''}）${p.stage?'［測試］':''}`:(useEcpay(o)&&!o.paid?'訂金走綠界連結，入帳後自動標記已收訂':(S.ecpayOn&&S.ecpayPause&&!o.paid&&!o.partner&&!isMonthly(o)?'綠界暫停中, 本單訂金改收匯款; 客人匯款後請按「手動標記已收訂金」':''));}}catch(err){console.warn(err)}}}
+document.addEventListener('change',e=>{if(e.target.id!=='s_ecpayPause')return;S.ecpayPause=e.target.checked;saveS();renderAll();toast(S.ecpayPause?'綠界暫停, 訂金改收匯款':'訂金恢復用綠界付款連結')});
 document.addEventListener('change',e=>{if(e.target.id!=='s_ecpayOn')return;S.ecpayOn=e.target.checked;saveS();renderAll();toast(S.ecpayOn?'訂金改用綠界付款連結':'訂金改回銀行帳號')});
 function orderText(x,lang){const r=calc(x),f=feeLines(x,lang),no=orderNo(x),link=formLink(x);
  if(lang==='en')return [`Your booking (Order No.: ${no}) details:`,`Date: ${fmtDate(x.date)}`,`Vehicle(s): ${carsText(x,lang)}`,`Charges: ${f[0]||''}`,...f.slice(1),`Total = ${money(r.total,lang)}`,`Package amount: ${money(r.total,lang)}`,`Deposit due: ${money(r.deposit,lang)}`,
@@ -1815,7 +1956,8 @@ function expandCars(x){const a=[];MODELS.forEach(m=>{for(let i=0;i<num(x.cars[m]
 function defaultRoles(list){const roles=new Array(list.length).fill('伴娘車');const xi=list.indexOf('X');const mainI=xi>=0?xi:0;roles[mainI]='主禮車';
   if(list.length>1){let li=list.findIndex((m,i)=>i!==mainI&&m==='S');if(li<0)li=list.findIndex((m,i)=>i!==mainI&&m!=='X');if(li<0)li=list.findIndex((m,i)=>i!==mainI);if(li>=0)roles[li]='前導車'}
   return roles}
-function fleetOf(x){const want=expandCars(x);const cur=x.fleet||[];const pool=cur.slice();const out=[];const roles=defaultRoles(want);
+function ptAccomp(x){const r=String((x&&x.partner&&x.partner.raw)||'');return !!(x&&x.partner)&&(/陪嫁車/.test(r)||/自備[^\n]{0,8}(前導|主禮)/.test(r))}   /* 2026-11-24 Nicole: 同業單新人自備主禮/前導, 我們的車當陪嫁 → 全部伴娘車 */
+function fleetOf(x){const want=expandCars(x);const cur=x.fleet||[];const pool=cur.slice();const out=[];const roles=ptAccomp(x)?want.map(()=>'伴娘車'):defaultRoles(want);
   want.forEach((m,i)=>{const k=pool.findIndex(f=>f.m===m);if(k>=0){out.push(pool.splice(k,1)[0])}else out.push({m,role:roles[i],plate:'',driver:'',phone:'',color:'',seats:S.seats[m],pay:'',lead:roles[i]==='主禮車'})   /* 2026-11-04 Nicole：車隊不預填顏色（有指定車色才由 applyColorReq 帶入） */});
   const ord=r=>{const i=ROLES.indexOf(r);return i<0?9:i};
   return out.sort((a,b)=>ord(a.role)-ord(b.role))}
@@ -1823,7 +1965,7 @@ function fleetOf(x){const want=expandCars(x);const cur=x.fleet||[];const pool=cu
 function upOptions(f){const base=num(S.price[f.m]),cur=String(f.up||'').trim();const L=S.models.filter(m=>m.id!==f.m&&num(S.price[m.id])>base).sort((a,b)=>num(S.price[a.id])-num(S.price[b.id]));
   /* 2026-12-09 Nicole：升等選項多「煥新 Model 3」「煥新 Model Y」 */
   ['煥新 Model 3','煥新 Model Y'].forEach(n=>{if(!L.some(m=>m.name===n))L.push({name:n})});
-  return '<option value="">不升等</option>'+L.map(m=>`<option value="${esc(m.name)}"${cur===m.name?' selected':''}>${esc(m.name)}</option>`).join('')+(cur&&!L.some(m=>m.name===cur)?`<option value="${esc(cur)}" selected>${esc(cur)}</option>`:'')+'<option value="__custom">其他車款（自己輸入）…</option>'}
+  return '<option value="">不升等</option>'+L.map(m=>`<option value="${esc(m.name)}"${cur===m.name?' selected':''}>${esc(noYr(m.name))}</option>`).join('')+(cur&&!L.some(m=>m.name===cur)?`<option value="${esc(cur)}" selected>${esc(noYr(cur))}</option>`:'')+'<option value="__custom">其他車款（自己輸入）…</option>'}
 /* 2026-10-20 Nicole：升等的車款不在清單（例：BMW G30）→ 選「其他車款」自己輸入 */
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!/\.up$/.test(t.dataset.fl||'')||t.value!=='__custom')return;const i=+t.dataset.fl.split('.')[0],f=(o&&o.fleet||[])[i];const v=(prompt('升等為哪個車款？（例：BMW G30 530i）',f&&f.up||'')||'').trim();
   if(!v){t.value=f&&f.up||'';e.stopImmediatePropagation();return}const op=document.createElement('option');op.value=v;op.textContent=v;t.insertBefore(op,t.lastElementChild);t.value=v},true);
@@ -1924,11 +2066,14 @@ const TIPS_D=['前一天確實清潔車輛及充電、遵守服裝規定、調�
 const ZH_N='一二三四五六七八九十';
 /* 2026-10-20 Nicole：車序名稱看整個車隊（含親友車）總台數：2 台＝前導車、主禮車；3 台＝前導車、主禮車、伴娘車；4 台以上第 3 台起叫第三台、第四台… */
 function frDefRole(p,n){return p===1?'前導車':p===2?'主禮車':p===3&&n===3?'伴娘車':`第${ZH_N[p-1]||p}台`}
-function frList(x){return (x.friends||[]).filter(z=>+z.pos>0).map(z=>({pos:+z.pos,role:String(z.role||'').trim()})).sort((a,b)=>a.pos-b.pos)}
-function frText(x){return frList(x).map(z=>z.pos+(z.role?' '+z.role:'')).join(', ')}
-function frParse(t){const out=[],seen={};String(t||'').split(/[,，、;；\n]+/).forEach(q=>{const m=q.trim().match(/^第?\s*(\d{1,2})\s*(?:車|台)?\s*(.*)$/);if(!m)return;const p=+m[1];if(!p||seen[p])return;seen[p]=1;out.push({pos:p,role:m[2].trim()})});return out.sort((a,b)=>a.pos-b.pos)}
+function frList(x){return (x.friends||[]).filter(z=>+z.pos>0).map(z=>({pos:+z.pos,role:String(z.role||'').trim(),who:String(z.who||'').trim()})).sort((a,b)=>a.pos-b.pos)}
+/* 2026-12-05 Nicole：親友車可寫駕駛／車款，例「1 前導車 林秉泫 白色 Yaris Cross」→ 確認單、派車單寫「親友車(林秉泫 白色 Yaris Cross)」 */
+const FR_ROLE_RE=/^(前導車|主禮車|伴娘車|伴郎車|新娘車|新郎車|攝影車|第[一二三四五六七八九十\d]+台)\s*(.*)$/;
+function frLabel(f,lang){const b=roleName('親友車',lang||'zh');return f&&f.who?`${b}(${f.who})`:b}
+function frText(x){return frList(x).map(z=>z.pos+(z.role?' '+z.role:'')+(z.who?' '+z.who:'')).join(', ')}
+function frParse(t){const out=[],seen={};String(t||'').split(/[,，、;；\n]+/).forEach(q=>{const m=q.trim().match(/^第?\s*(\d{1,2})\s*(?:車|台)?\s*(.*)$/);if(!m)return;const p=+m[1];if(!p||seen[p])return;seen[p]=1;const rt=m[2].trim(),rm=rt.match(FR_ROLE_RE);out.push(rm?{pos:p,role:rm[1],who:rm[2].trim()}:{pos:p,role:rt,who:''})});return out.sort((a,b)=>a.pos-b.pos)}
 function fleetWithFriends(x){const fr=frList(x),fl=x.fleet||[],res=[];let k=0;
-  for(let p=1;k<fl.length||fr.some(z=>z.pos>=p);p++){const z=fr.find(q=>q.pos===p);if(z)res.push({friend:true,pos:p,role:z.role});else if(k<fl.length)res.push(fl[k++]);}
+  for(let p=1;k<fl.length||fr.some(z=>z.pos>=p);p++){const z=fr.find(q=>q.pos===p);if(z)res.push({friend:true,pos:p,role:z.role,who:z.who});else if(k<fl.length)res.push(fl[k++]);}
   const n=res.length;if(fr.length)res.forEach((f,i)=>{if(f.friend){if(!f.role)f.role=frDefRole(i+1,n)}else if(!String(f.role||'').trim()||f.role==='其他')res[i]=Object.assign({},f,{role:frDefRole(i+1,n)})});
   return res}
 /* 2026-12-10 Nicole：客人有提到搭配自家親友車 → 司機派車單備註自動加「請主禮車準備親友車的門把彩協助佈置」(有填親友車車序也算) */
@@ -1950,7 +2095,7 @@ function memoModel(x,who,lang){const t=MT[lang],r=calc(x),c=x.c,ld=lead(x)||{};
   const p=dparts(x.date);
   const zn=lang==='zh'&&zodNeed(x);
   const fwf=fleetWithFriends(x),nCar=fwf.filter(f=>!f.friend).length;   /* 2026-11-20 Nicole：三台車寫前導車、主禮車、伴娘車；超過三台，第三台起依車序寫「第三台、第四台…」 */
-  const fleet=fwf.map((f,_,__,ci=(f.friend?0:fwf.filter(z=>!z.friend).indexOf(f)+1))=>f.friend?{friend:true,role:lang==='zh'?f.role:roleName('親友車',lang),plate:roleName('親友車',lang),driver:'',car:'',spec:'',phone:''}:({role:lang==='zh'&&nCar>3&&f.role==='伴娘車'&&ci>=3?`第${ZHN[ci]}台`:roleName(f.role,lang),vip:f.role==='貴賓接送車',plate:f.plate,emg:who==='drv'&&!x.drvNoEmg?emgLine(f):'',driver:(f.driver||'')+(f.lead?' '+t.lead:'')+(zn&&f.driver?(zodOfF(f)?` / 肖：${zodOfF(f)}`:(who==='drv'?' / 肖：未填':'')):''),car:(f.up||'').trim()&&f.up.trim()!==MNAME[f.m]?`${f.up.trim()}(升等)`:MNAME[f.m],spec:`${colorName(f.color||'',lang)} ${t.seats(f.seats||S.seats[f.m])}`.trim(),phone:ph(f.phone)}));
+  const fleet=fwf.map((f,_,__,ci=(f.friend?0:fwf.filter(z=>!z.friend).indexOf(f)+1))=>f.friend?{friend:true,role:lang==='zh'?f.role:roleName('親友車',lang),plate:frLabel(f,lang),driver:'',car:'',spec:'',phone:''}:({role:lang==='zh'&&nCar>3&&f.role==='伴娘車'&&ci>=3?`第${ZHN[ci]}台`:roleName(f.role,lang),vip:f.role==='貴賓接送車',plate:f.plate,emg:who==='drv'&&!x.drvNoEmg?emgLine(f):'',driver:(f.driver||'')+(f.lead?' '+t.lead:'')+(zn&&f.driver?(zodOfF(f)?` / 肖：${zodOfF(f)}`:(who==='drv'?' / 肖：未填':'')):''),car:noYr(f.up)&&noYr(f.up)!==MNAME[f.m]?`${noYr(f.up)}(升等)`:MNAME[f.m],spec:`${colorName(f.color||'',lang)} ${t.seats(f.seats||S.seats[f.m])}`.trim(),phone:ph(f.phone)}));
   let pts=points(x).filter(pt=>pt.addr).map(pt=>({k:pt.k,title:lang==='zh'&&String((c[ptField(pt.k)+'T'])||'').trim()?String(c[ptField(pt.k)+'T']).trim():pt.k==='A'?t.meet:pt.k==='B'?t.wed:t.other,   /* 2026-10-20 地點類型可選 */addr:noFloor(pt.addr),label:pt.label,map:pt.map}));
   {/* 2026-10-20 Nicole：地址待定、或流程沒用到的地點不列出（例：繞圈單 B 待定） */const pk=(String(x.path||'')+' '+(x.flow||[]).map(f=>f&&f.seg||'').join(' ')).toUpperCase().match(/\b[A-Z]\b/g)||[];   /* 2026-10-21 Nicole：流程分段用到的地點也要列（例：前導車 B - C，流程代號沒寫 B） */pts=pts.filter(p=>p.k==='A'||(!/^(待定|未定|待確認|待補|[-—－])$/.test(String(p.addr).trim())&&(!pk.length||pk.includes(p.k))))}
   {/* 2026-10-19 A、B 同一地點：只列「A. 集合地點：地址(地點名稱)」，不寫男方家／女方家 */const nz=v=>String(v||'').replace(/[\s　]/g,'').replace(/[（]/g,'(').replace(/[）]/g,')').replace(/臺/g,'台'),A=pts.find(p=>p.k==='A'),B=pts.find(p=>p.k==='B');
@@ -1988,7 +2133,14 @@ function memoModel(x,who,lang){const t=MT[lang],r=calc(x),c=x.c,ld=lead(x)||{};
     tips:(t=>t.length?t:(who==='cust'?tipsC(x,lang):TIPS_D))(String((who==='cust'?x.tipsCOv:x.tipsDOv)||'').split('\n').map(z=>z.trim()).filter(Boolean)),   /* 2026-10-20 每張單可以各自改小提醒 */tipsTitle:who==='cust'?t.tipsC:t.tipsD,pay,t}}
 /* 2026-10-20 Nicole：答維正（Vincent）接的禮車趟次要同步到 TimeTree 2768 → 每張單存一份司機派車單純文字（drvText），同步時直接拿 */
 const TT_DRIVERS=['答維正'];
-function ttDrvText(x){if(isPt(x)){const p=x.partner||{};return String(p.drvSheet||'').trim()?p.drvSheet:ptDrvGen(x)}return memoText(memoModel(x,'drv','zh'),false)}
+/* 2026-12-07 Nicole：2768 禮車趟次——正式派車單發到司機群組前，只寫日期時間和地區（縣市＋區，不寫完整地址、不寫車隊）；發單後（pubAt）才換成整份司機派車單。〔單號 … | 系統同步〕和【已改派】由腳本照舊加 */
+function ttArea(a){a=String(a||'').replace(/^\s*\d{3,6}\s*/,'').replace(/臺/g,'台');const m=a.match(/([^\s\d（）()]{2,3}[市縣])([^\s\d（）()]{1,3}?[區鄉鎮市])?/);if(m)return m[1]+(m[2]||'');const n=a.match(/[（(]([^（）()]+)[）)]\s*$/);return (n?n[1]:a).trim().slice(0,16)}
+function ttPub(x){const M=(typeof MEMOS!=='undefined'&&MEMOS&&MEMOS[normNo(orderNo(x))])||{};return !!(x.pubAt||M.pub)}
+function ttFull(x){if(isPt(x)){const p=x.partner||{};return String(p.drvSheet||'').trim()?p.drvSheet:ptDrvGen(x)}return memoText(memoModel(x,'drv','zh'),false)}
+function ttDrvText(x){if(ttPub(x))return ttFull(x);let m=null;try{m=memoModel(x,'drv','zh')}catch(e){console.warn('ttDrvText',orderNo(x),e)}
+  const L=[m?m.dateLine:fmtMDW(x.date,'zh')];if(m&&m.gather)L.push('集合：'+m.gather);
+  const ar=[];(m?m.pts:[]).forEach(p=>{const a=ttArea(p.addr);if(a&&ar[ar.length-1]!==a)ar.push(a)});if(ar.length)L.push('地區：'+ar.join(' → '));
+  const t=L.join('\n');return window.nwcSpace?nwcSpace(t):t}
 function ttDrvSync(){let ch=false;const td=lgToday();Object.values(DB.orders).forEach(x=>{if(x.sample||x.lost||!x.date||x.date<td)return;const on=(x.fleet||[]).some(f=>TT_DRIVERS.some(n=>String(f.driver||'').indexOf(n)>=0));
   if(!on){if(x.drvText){x.drvText='';x.updated=Date.now();ch=true}return}let t='';const keep=o;try{o=x;t=ttDrvText(x)}catch(e){console.warn('drvText',orderNo(x),e)}finally{o=keep}if(t&&t!==x.drvText){x.drvText=t;x.updated=Date.now();ch=true}});
   if(ch)store('nwcw_orders',DB);return ch}
@@ -2071,7 +2223,17 @@ function memoHTML0(m,maps){const t=m.t;
 /* ---------- 找司機 ---------- */
 function renderFind(){const ms=[...new Set(o.fleet.map(f=>f.m))];if(o.findM&&!ms.includes(o.findM))o.findM='';
   $('findM').innerHTML=[['','全部'],...ms.map(m=>[m,MNAME[m]])].map(([v,t])=>`<button type="button" data-findm="${v}" aria-pressed="${(o.findM||'')===v}">${esc(t)}</button>`).join('');
-  $('findMain').checked=!!o.findMain;document.querySelectorAll('[data-freq]').forEach(c=>{c.checked=!!(o.findReq||{})[c.dataset.freq]});$('outFind').textContent=findText(o)}
+  $('findMain').checked=!!o.findMain;document.querySelectorAll('[data-freq]').forEach(c=>{c.checked=!!(o.findReq||{})[c.dataset.freq]});$('outFind').textContent=findText(o);try{renderHrsWarn()}catch(_){}}
+/* 2026-12-05 Nicole：客人填的用車時間超過方案時數（例：3HR 方案填 06:30-10:30），喊單前先提醒：是客人要加時（酬勞要算 4 小時）還是時間填錯 */
+function spanHrs(x){const m=t=>{const a=String(t||'').match(/^(\d{1,2}):(\d{2})/);return a?+a[1]*60+ +a[2]:null};const a=m((x.c||{}).start),b=m((x.c||{}).end);if(a==null||b==null)return 0;return ((b-a+1440)%1440)/60}
+function hrsGap(x){if(!x||+x.hours===0)return 0;const sp=spanHrs(x),dh=drvHrs(x);if(!sp||sp<=dh+0.01)return 0;const u=+x.hours<3?0.5:1;return Math.ceil(sp/u-1e-9)*u}
+function renderHrsWarn(){const el=$('findHrsWarn');if(!el)return;const need=hrsGap(o),key=need?`${o.c.start}-${o.c.end}-${o.hours}`:'';
+  if(!need||o.hrsOkKey===key){el.hidden=true;el.innerHTML='';return}
+  el.hidden=false;el.innerHTML=`<b>注意：時數不符</b><br>客人填的用車時間 ${esc(o.c.start)}-${esc(o.c.end)} 共 ${spanHrs(o)} 小時，方案是 ${+o.hours} 小時，喊單酬勞目前照 ${hrsLabel(drvHrs(o))} 算。<br>喊單前先跟客人確認：<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm pri" data-hrsfix="up">客人要加時，改成 ${need} 小時</button><button type="button" class="btn sm" data-hrsfix="ok">時間填錯，維持 ${+o.hours} 小時</button></div><div style="margin-top:6px;font-size:0.8rem">改成 ${need} 小時：報價、尾款和司機酬勞都會照 ${need} 小時重算。</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-hrsfix]');if(!b||!o)return;
+  if(b.dataset.hrsfix==='up'){const n=hrsGap(o);if(!n)return;o.hours=n;delete o.hrsOkKey;toast('已改成 '+n+' 小時，報價與司機酬勞已重算')}
+  else{o.hrsOkKey=`${o.c.start}-${o.c.end}-${o.hours}`;toast('已標記：維持 '+o.hours+' 小時（記得請客人更正時間）')}
+  o.updated=Date.now();save();try{renderAll()}catch(_){}try{renderFind()}catch(_){}});
 /* 找司機條件：勿多元／多元可 二選一，原廠車漆 */
 const FREQ_L={noMulti:'勿多元',oem:'原廠車漆',multiOk:'多元可'};
 function findReqText(x){const r=x.findReq||{};return ['noMulti','multiOk','oem'].filter(k=>r[k]).map(k=>FREQ_L[k]).join('、')}
@@ -2113,7 +2275,7 @@ function findText(x){const r=calc(x),c=x.c;const pts=points(x).filter(p=>p.addr)
    cane==='是'?'甘蔗：需固定':'',deco&&!/^(否|無|不)|待確認|待定|未定/.test(deco)?`指定車頭彩：${deco}`:'',noteShow?`備註：${note}`:'',x.findMain?'主禮車請預備：車頭彩／門把彩／對講機':'','','請問能支援嗎？'].filter((l,i,a)=>l!==''||i===a.length-2).join('\n')}
 
 /* ---------- contract ---------- */
-const CLAUSES=['所有車輛皆附司機，著正式服裝，出車前一律洗車、清內裝。','若新人要求趕時辰，而導致車輛行駛違反中華民國交通法規須由訂車人吸收罰款。','此報價單暨合約書為現金價格，不含發票 5%營業稅。','行程異動請於用車前三天電話或 Line 告知。','車隊會在指定時間提早 10~15 分鐘左右到達準備，實際依指定時間計算。','倘若發生以下情形而致無法依約定時間用車者，本公司將向消費者酌收手續費：','預訂車輛如遇不可抗拒因素無法出車時，訂車人同意租車公司免費升級為更高階車款。','若無加價指定車色，則由本公司安排車色，並於用車日三天前提供司機聯絡資訊。','本公司非常重視服務流程與品質，若訂車人未透過本公司窗口直接與司機有任何協議，如產生糾紛或其他衍生相關問題，本公司將不負擔任何賠償責任。'];
+const CLAUSES=['所有車輛皆附司機，著正式服裝，出車前一律洗車、清內裝。','若新人要求趕時辰，而導致車輛行駛違反中華民國交通法規須由訂車人吸收罰款。','此報價單暨合約書為現金價格，不含發票 5%營業稅。','行程異動請於用車前三天電話或 Line 告知。','車隊會在指定時間提早 10~15 分鐘左右到達準備，實際依指定時間計算。','倘若發生以下情形而致無法依約定時間用車者，本公司將向消費者酌收手續費：','預訂車輛如遇不可抗拒因素無法出車時，訂車人同意租車公司免費升級為更高階車款。','若無加價指定車色，則由本公司安排車色，並於用車日三天前提供司機聯絡資訊。','本公司非常重視服務流程與品質，若訂車人未透過本公司窗口直接與司機有任何協議，如產生糾紛或其他衍生相關問題，本公司將不負擔任何賠償責任。','為維護行車安全，禮車上禁止丟擲或施放鞭炮；如需施放，請親友於禮車停妥後下車至安全定點施放，並與人、車保持距離，司機會配合停車或放慢。'];   /* 2026-11-27 Nicole：禮車合約第 10 點禁止車上放炮（遊覽車／婚宴貴賓接送不加） */
 const CT2_CSS=`.ct2{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#343A35;line-height:1.45;font-size:9pt}
 .ct2 .pg{box-sizing:border-box;width:595pt;padding:26pt 38pt 22pt 30pt;border-left:8pt solid #C5AA82;background:#fff}
 .ct2 .pg2{page-break-before:always}
@@ -2183,7 +2345,7 @@ function contractHTML(x){const BUS=!!(x&&x.bus),SH=isShut(x);   /* 2026-10-28 Ni
   <table><tr><td class="sf gold" style="font-size:16pt">好好禮車</td><td class="no">訂單編號&nbsp;&nbsp;${no}</td></tr></table>
   <div class="c2ttl sf" style="margin-top:34pt">合約約定與簽署</div><div class="mu" style="margin-top:4pt">${SH?'婚宴貴賓接送':BUS?'遊覽車':'禮車'}預約單暨合約書</div>
   <div class="sec" style="margin-top:26pt"><i>05</i>注意事項</div>
-  <table class="cl">${(SH?shuttleCl():BUS?CLAUSES.map(busClause):CLAUSES).map((s,i)=>`<tr><td class="c2n" style="font-size:13pt;line-height:1.3">•</td><td>${E(s)}${i===5&&!SH?'<div class="c2sub">a. 付訂金當日起取消用車，則不退回</div><div class="c2sub">b. 因個人因素婚期延期用車時，訂金可保留，但不接受轉讓和改變用途</div>':''}</td></tr>`).join('')}</table>
+  <table class="cl">${(SH?shuttleCl():BUS?CLAUSES.filter(c=>!/鞭炮/.test(c)).map(busClause):CLAUSES).map((s,i)=>`<tr><td class="c2n" style="font-size:13pt;line-height:1.3">•</td><td>${E(s)}${i===5&&!SH?'<div class="c2sub">a. 付訂金當日起取消用車，則不退回</div><div class="c2sub">b. 因個人因素婚期延期用車時，訂金可保留，但不接受轉讓和改變用途</div>':''}</td></tr>`).join('')}</table>
   <table style="margin-top:150pt"><tr><td class="mu" style="width:272pt">禮車公司</td><td class="mu">租車人簽署</td></tr>
    <tr><td style="padding-top:8pt"><table style="width:auto"><tr><td class="sf gold" style="font-size:16pt;width:128pt;vertical-align:middle">好好禮車</td><td style="width:66pt"><div class="seal"><div><table><tr><td class="sf">禮</td><td class="sf">好</td></tr><tr><td class="sf">車</td><td class="sf">好</td></tr></table></div></div></td></tr></table></td>
    <td style="vertical-align:bottom"><div class="sgn" style="border-bottom:.5pt solid #DDD6CA;min-height:44pt"><!--SIGN--></div></td></tr></table>
@@ -2272,7 +2434,7 @@ function copyLgMsg(){const el=$('lgMsg'),after=()=>{toast('已複製開場訊息
   lgMsgReady().then(t=>{copy(t,el);after()},e=>toast(e.message))}
 function drvLinkText(du){return ['提供行程及注意事項：',du,'','感謝大家的支援，','雖然大部分的人都不是第一次出任務了，','但為了讓客人有一致的服務體驗，','請每一位詳細閱讀以下教案內容：',(S.lessonUrl||'（請到「價目設定」填司機教案網址）')+' (請勿外傳)','',
   '* 左上角點選三條線後有每一個職責需要留意的內容，請務必詳讀。','* 負責人可點選綠色按鈕複製發文模板。','* 內容會持續更新，請務必每次任務前都詳細閱讀。','* 詳讀完畢請在此回覆。'].join('\n')}
-function upText(x){const g={};(x.fleet||[]).forEach(f=>{const u=(f.up||'').trim();if(u&&u!==MNAME[f.m])(g[u]=g[u]||[]).push(f.role)});const k=Object.keys(g);if(!k.length)return '';
+function upText(x){const g={};(x.fleet||[]).forEach(f=>{const u=noYr(f.up);if(u&&u!==MNAME[f.m])(g[u]=g[u]||[]).push(f.role)});const k=Object.keys(g);if(!k.length)return '';
   return '\n\n'+k.map(u=>`${[...new Set(g[u])].join('、')}有幫您升等為 ${u}`).join('；')+'，再請幫我們多多推薦喔！'}
 document.addEventListener('change',e=>{if(!e.target||e.target.id!=='drvNoPay'||!o)return;const u=String((o.memoLinks||{}).drv||''),v=e.target.checked?u+(u.indexOf('?')>=0?'&':'?')+'np=1':u;const a=$('drvNpOpen'),b=$('drvNpCopy');if(a)a.href=v;if(b)b.dataset.copytext=v;toast(e.target.checked?'已切換成不含款項的分享版連結':'已切回完整派車單連結')});
 function renderMemoLinks(){const L=o.memoLinks||{};const row=(k,label)=>L[k]?`<div><span>${label}</span><span class="row" style="gap:6px"><a href="${esc(L[k])}" target="_blank" rel="noopener">開啟</a><button class="btn sm" data-copytext="${esc(L[k])}">複製連結</button></span></div>`:'';
@@ -2284,7 +2446,7 @@ ${esc(cu)}${esc(upText(o))}</pre>`:'')+(L.drv?`<div class="row" style="justify-c
 async function gasCall(body){if(!S.driveUrl||!S.driveKey)throw new Error('未設定同步');const r=await fetch(S.driveUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:S.driveKey},body))});const j=await r.json();if(!j.ok)throw new Error(j.error||'失敗');return j}
 let SIGN_OK=false;fetch('https://sign.niceweddingcar.com/',{mode:'no-cors',cache:'no-store'}).then(()=>{SIGN_OK=true;try{$('outPaid').textContent=paidText(o);renderCtSend()}catch(e){}}).catch(()=>{});
 function signUrlOf(x){return x.signKey&&SIGN_OK?'https://sign.niceweddingcar.com/'+encodeURIComponent(x.signKey):(x.signUrl||'')}
-function signLink(k){const id=(String(S.driveUrl).match(/\/s\/([^/]+)\/exec/)||[])[1]||'';return location.origin+'/nice-wedding-procession/sign.html?s='+encodeURIComponent(id)+'&k='+encodeURIComponent(k)}
+function signLink(k){const id=(String(S.driveUrl).match(/\/s\/([^/]+)\/exec/)||[])[1]||'';return location.origin+location.pathname.replace(/[^/]*$/,'')+'sign.html?s='+encodeURIComponent(id)+'&k='+encodeURIComponent(k)}
 async function loadSigned(){try{const j=await gasCall({action:'signStatus'}),m=j.signed||{};let ch=false;
   Object.keys(m).forEach(id=>{const x=DB.orders[id];if(!x||x.signedAt===m[id].at)return;x.signedAt=m[id].at;x.signedPdf=m[id].pdf;x.contractDone=true;x.updated=Date.now();ch=true});
   if(ch){store('nwcw_orders',DB);pushSync();renderAll()}}catch(e){}}
@@ -2519,11 +2681,12 @@ async function memoPush(){if(!S.driveUrl||!S.driveKey){toast('還沒設定機器
   else if(res.ok){memoLogAdd(o,res.queued?'已排程 10:00 用官方 LINE 傳確認單':'官方 LINE 傳確認單',memoTo(o,res),text);o.memoSentAt=now;o.memoSentText=text;o.memoHoldAt=0;o.memoQAt=res.queued?now:0;o.memoDone=true;o.memoPushErr='';o.memoOkAt=0;o.memoFixAt=0;if(res.agent)o.memoAgent=res.agent;if(res.agent&&!res.queued)alert(`確認單已傳給代填行前確認的「${res.agent}」（主持人／婚顧）核對。\n這張是私人 LINE 的單，系統沒有新人的官方 LINE。`);else if(res.queued)alert('🕙 已排程\n\n現在是 22:00–10:00，確認單會在 10:00 自動傳給客人核對。\n「行前」頁會顯示「已排程」，10:00 傳出後會變成「已傳給客人」。');else toast('已傳給客人核對')}else{memoLogAdd(o,'官方 LINE 傳送失敗：'+(res.err||''),memoTo(o,res),'');o.memoPushErr=res.err||'';alert('傳不到客人：'+(res.err||'')+'\n\n確認單內容已存好，'+(memoAgentCase(o)?'請按「複製給婚顧」用私人 LINE 傳給婚顧。':'可以按「複製核對連結」手動傳給客人。'))}
   o.updated=now;save();pushSync();renderMemoOk();try{renderTodo()}catch(_){}}
 /* 2026-10-19 複製核對連結：先把最新確認單內容存到機器人（不傳 LINE），客人打開才看得到 */
+/* 2026-12-02 Nicole：客人已確認過的單，複製核對連結只更新內容，確認狀態保留（GAS keepOk） */
 function memoLinkCopy(wrap){const url=memoOkUrl(o),xid=o.id;   /* 2026-11-05 wrap：把連結包成給婚顧的整段訊息 */
   const job=(async()=>{if(!S.driveUrl||!S.driveKey)throw new Error('還沒設定機器人連線');try{await syncFresh()}catch(_){}
     const x=DB.orders[xid]||o,r=calc(x),text=memoText(memoModel(x,'cust','zh'),false);   /* 2026-10-20 同步完才拿最新版產生內容 */
     let grp='';try{grp=await lgMsgReady()}catch(_){}
-    const j=await cfQApi({action:'memoSend',noPush:true,items:[{id:x.id,text,bal:r.balance,red:r.mon?0:r.red,mon:!!r.mon,grp}]});const res=(j&&j.res||[])[0]||{};if(!j||!j.ok||!res.ok)throw new Error((res&&res.err)||(j&&j.error)||'連不到機器人');
+    const j=await cfQApi({action:'memoSend',noPush:true,keepOk:!!x.memoOkAt,items:[{id:x.id,text,bal:r.balance,red:r.mon?0:r.red,mon:!!r.mon,grp}]});const res=(j&&j.res||[])[0]||{};if(!j||!j.ok||!res.ok)throw new Error((res&&res.err)||(j&&j.error)||'連不到機器人');
     x.memoDone=true;x.memoPushErr='';memoLogAdd(x,typeof wrap==='function'?'複製給婚顧（用私人 LINE 傳）':'複製核對連結（手動傳）',typeof wrap==='function'?memoAgentName(x):'',text);if(typeof wrap==='function'){x.memoAgentCopyAt=Date.now();if(!x.memoSentAt)x.memoSentAt=x.memoAgentCopyAt;x.memoSentText=text}x.updated=Date.now();save();pushSync();try{renderMemoOk()}catch(_){};return res.url||url})();   /* 2026-10-20 用機器人回傳的連結（含版本 v） */
   const jobW=typeof wrap==='function'?job.then(wrap):job,lbl=typeof wrap==='function'?'這段訊息':'這個連結';
   toast('存確認單內容中…');
@@ -2680,7 +2843,7 @@ document.addEventListener('input',e=>{const el=e.target;
     if(el.dataset.b==='depOverride')v=el.value===''?'':num(el.value);
     const prevV=getPath(o,el.dataset.b);setPath(o,el.dataset.b,v);o.sample=false;{const xm=el.dataset.b.match(/^extras\.(\d+)\.(a|late)$/);if(xm&&o.extras[+xm[1]])o.extras[+xm[1]].at=Date.now()}if(/^(c\.(meet|wed|o\d+)(L|T|Map|S)?|path)$/.test(el.dataset.b))o.locEditAt=Date.now();
     if(el.dataset.b==='src.vendor'&&v&&!(o.src&&o.src.from)){o.src.from='婚顧／廠商介紹';if($('q_from'))$('q_from').value=o.src.from}
-    if(el.dataset.b==='c.meet'&&!o.cityA&&countyOf(o.c.meet)){o.cityA=countyOf(o.c.meet);$('q_cityA').value=o.cityA}
+    if(el.dataset.b==='c.meet'&&!o.cityA&&countyOf(o.c.meet)){o.cityA=countyOf(o.c.meet);$('q_cityA').value=o.cityA};if((el.dataset.b==='c.meet'||el.dataset.b==='cityA')){try{drvAreaAuto();renderFleet()}catch(_){}}
     if(el.dataset.b==='c.wed'&&!o.cityB&&countyOf(o.c.wed)){o.cityB=countyOf(o.c.wed);$('q_cityB').value=o.cityB}
     if(el.dataset.b==='c.start'&&o.c.start){if(!o.c.gather||o.c.gather===o._autoG||(prevV&&o.c.gather===addMin(prevV,-20))){o.c.gather=addMin(o.c.start,-20);o._autoG=o.c.gather}
       {const h=Math.round((+o.hours||0)*60);if(prevV&&h>0&&o.c.end===addMin(prevV,h))o.c.end=ctEnd(o)}   /* 2026-10-20 開始時間改了：集合時間、結束時間（原本＝開始＋合約時數）、第一段流程時間跟著改 */
@@ -3001,7 +3164,7 @@ function meetPlace(c){const h=hotelName(c);if(h)return h;const a=String(c.meet||
 function meetCounty(c){for(const v of [c.meet,c.wed]){const k=countyOf(String(v||''));if(k)return k}return ''}
 function lgName(x){const c=x.c||{},p=dparts(x.date);if(String(x.date||'')>='2026-10-26'){const g=String(c.groom||c.bride||'').trim();return [p?p.m+'/'+p.d:'',meetCounty(c)||meetPlace(c),g,tripCode(x)].filter(Boolean).join(' ')}return [p?p.m+'/'+p.d:'',meetPlace(c),tripCode(x)].filter(Boolean).join(' ')}
 function lgMsg(x){const c=x.c,p=dparts(x.date),L=x.memoLinks||{},ld=lead(x)||{};
-  const cars=x.fleet.map(f=>[`${f.role}｜${(f.up||'').trim()&&f.up.trim()!==MNAME[f.m]?f.up.trim()+'(升等)':MNAME[f.m]} ${f.color||''}｜${f.plate||'—'}`,`　${f.driver||'（未派）'}${f.lead?'（負責人）':''} ${ph(f.phone)}`.trimEnd(),f.emg?`　緊急聯絡：${ph(f.emg)}`:''].filter(Boolean).join('\n'));
+  const cars=x.fleet.map(f=>[`${f.role}｜${noYr(f.up)&&noYr(f.up)!==MNAME[f.m]?noYr(f.up)+'(升等)':MNAME[f.m]} ${f.color||''}｜${f.plate||'—'}`,`　${f.driver||'（未派）'}${f.lead?'（負責人）':''} ${ph(f.phone)}`.trimEnd(),f.emg?`　緊急聯絡：${ph(f.emg)}`:''].filter(Boolean).join('\n'));
   /* 2026-10-20 Nicole：群組訊息改成精簡版（行程＋負責人＋回覆收到） */
   return [`提供行程及注意事項：${L.drv||'（按「複製訊息」會自動產生連結）'}`,`本次任務由 @${ld.driver||'負責人'} 主責，請全力配合`,'','請大家看完派車單回覆「收到」，當天出發前在群組報到，謝謝！'].join('\n')}
 function ttMemo(x){if(x.partner)return [`同業單：${x.partner.co||''}`,`訂單編號：${orderNo(x)}`,'',x.partner.raw||''].join('\n');return [quoteText(x,'zh'),'',`訂單編號：${orderNo(x)}`,`合約：${x.driveFolder||'（合約尚未存到 Drive，存檔後會自動帶入連結）'}`].join('\n')}
@@ -3147,7 +3310,7 @@ function billGroups(ym){const yms=(Array.isArray(ym)?ym:[ym]).slice().sort(),inM
       const nm=[o2.custSourceName,o2.contactName,o2.riderName].map(z=>String(z||'').toLowerCase()).join(' ');const r=R.find(z=>nm.includes(z.k));if(!r)return;(grp[r.to]=grp[r.to]||[]).push(o2)});
     Object.keys(grp).forEach(k=>{const os=grp[k].sort((a,b)=>(a.date+(a.pickupTime||'')).localeCompare(b.date+(b.pickupTime||'')));const tot=os.reduce((a,z)=>a+num(z.amount),0);const miss=os.filter(z=>!num(z.amount)).length;
       G.push({dir:'in',name:k,tot,sub:'機場月結客人',rows:os.map(z=>({date:String(z.date),no:z.formalNo||'',who:z.riderName||z.contactName||z.custSourceName||'',from:z.pickupAddr||billArea(z.pickupFullAddr),to:z.dropoffAddr||billArea(z.dropoffFullAddr),svc:z.svcType||'',what:[z.svcType,z.pickupTime].filter(Boolean).join(' '),agent:'',amt:num(z.amount),note:num(z.amount)?'':'金額未填'})),text:[`【好好禮車】${ymT} 機場接送月結明細｜${k}`,...os.map(z=>`${String(z.date).slice(5).replace('-','/')} ${z.pickupTime||''} ${z.svcType||''} ${z.riderName||z.contactName||z.custSourceName||''} ${z.formalNo||''} ${num(z.amount)?money(num(z.amount)):'金額未填'}`.replace(/\s+/g,' ').trim()),`合計：${money(tot)}`+(miss?`（${miss} 趟金額未填）`:''),'',`匯款資訊：`,S.bank].join('\n')})})}
-  const by={};blist.filter(x=>!isMonthly(x)).forEach(x=>{const r=calc(x);if(!(r.refAmt>0))return;const k=vendorOf(x).name+(x.src&&x.src.ref?' / '+x.src.ref:'');(by[k]=by[k]||[]).push(x)});
+  const by={};blist.filter(x=>!isMonthly(x)).forEach(x=>{const r=calc(x);if(!(r.refAmt>0))return;const rn=x.src&&String(x.src.ref||x.src.agent||'').trim(),k=vendorOf(x).name+(rn?' / '+rn:'');(by[k]=by[k]||[]).push(x)});
   Object.keys(by).forEach(k=>{const os=by[k],tot=os.reduce((a,x)=>a+calc(x).refAmt,0);G.push({dir:'out',name:k,tot,sub:'',text:[`【好好禮車】${ymT} 回金明細｜${k}`,...os.map(x=>`${x.date.slice(5).replace('-','/')} ${orderNo(x)} ${[x.c.groom,x.c.bride].filter(Boolean).join('&')} 方案 ${money(calc(x).planFee)}`+(calc(x).refCapTxt?`｜${calc(x).refCapTxt}，回金 ${money(calc(x).refAmt)}`:`*${refRate(x)}%=${money(calc(x).refAmt)}`)),`合計：${money(tot)}`,...(payAccOf(k)?[]:['','麻煩提供匯款帳號，謝謝🧡'])].join('\n')})});
   /* 手動帳款（系統外的單、試算表搬過來的） */
   const lg={};(S.ledger||[]).filter(l=>inM(l.date)).forEach(l=>{const k=l.dir+'|'+l.name;(lg[k]=lg[k]||[]).push(l)});
@@ -3166,7 +3329,11 @@ function renderBill(){const inEl=$('billIn'),outEl=$('billOut');if(!inEl)return;
   const G=billGroups(yms),lgDel=g=>(g.ledger||[]).map(l=>`<button type="button" class="btn sm" data-lgdel="${esc(l.id)}" style="padding:0 8px;margin:2px 4px 0 0">刪除 ${esc(String(l.date).slice(5))} ${money(num(l.amt))}</button>`).join('');
   const blk=g=>billBlock(g.dir,yms,g.name,g.tot,g.text,g.sub)+(g.dir==='in'&&multi?`<p class="hint" style="margin:-4px 0 8px">多月合併時，請款單／電子收據請改選單一月份產生</p>`:g.dir==='in'?`<div style="margin:-4px 0 8px" class="row"><button type="button" class="btn sm pri" data-oabill="${esc(g.name)}">產生請款單</button><button type="button" class="btn sm pri" data-oarcpt="${esc(g.name)}">產生電子收據</button>${(S.billSent||{})[ym+'|'+g.name]?`<span class="hint" style="margin:0;align-self:center">請款已傳 ${new Date(S.billSent[ym+'|'+g.name]).toLocaleDateString('zh-TW')}</span>`:''}${(()=>{const R=(S.rcptSent||{})[ym+'|'+g.name];return R?`<span class="hint" style="margin:0;align-self:center">${R.url?`<a href="${esc(R.url)}" target="_blank" rel="noopener">收據 ${esc(R.no||'')}</a>`:'收據'}${R.at?' 已傳 '+new Date(R.at).toLocaleDateString('zh-TW'):''}</span>`:''})()}${(S.billGroups||{})[g.name]?`<a class="btn sm" href="${esc(S.billGroups[g.name])}" target="_blank" rel="noopener">開啟請款群組</a>`:''}</div>`:'')+(g.ledger?`<div style="margin:-4px 0 8px">${lgDel(g)}</div>`:'');
   inEl.innerHTML=(G.filter(g=>g.dir==='in').map(blk).join('')||'<p class="hint">這個月沒有要請款的。</p>')+(AIRSYNC?`<div class="row" style="justify-content:flex-end"><button class="btn sm" type="button" id="btnAirReload">重新讀取機場訂單</button></div>`:`<p class="hint">${AIRSYNC_ERR?'機場訂單讀不到：'+esc(AIRSYNC_ERR)+' <button class="btn sm" type="button" id="btnAirReload">重試</button>':'讀取機場訂單中…'}</p>`);
-  outEl.innerHTML=G.filter(g=>g.dir==='out').map(blk).join('')||'<p class="hint">這個月沒有要匯的回金。</p>';
+  /* 2026-11-23 Nicole：「我要匯」同一家婚顧公司（「公司 / 人名」的公司）列在一起並加總 */
+  const ymT0=billYmT(yms),outG=G.filter(g=>g.dir==='out'),coOf=n=>{const i=String(n||'').indexOf(' / ');return i>0?String(n).slice(0,i).trim():String(n||'').trim()},coM={},coK=[];outG.forEach(g=>{const c=coOf(g.name);if(!coM[c]){coM[c]=[];coK.push(c)}coM[c].push(g)});
+  const coDet=g=>{const L=String(g.text||'').split('\n'),d=[];for(let i=1;i<L.length;i++){if(/^合計/.test(L[i])||!L[i].trim())break;d.push(L[i])}return d};
+  outEl.innerHTML=coK.map(c=>{const gs=coM[c];if(gs.length<2)return blk(gs[0]);const ct=gs.reduce((a,g)=>a+g.tot,0),tx=[`【好好禮車】${ymT0} 回金明細｜${c}`,...gs.flatMap(g=>['',`▸ ${String(g.name).slice(String(g.name).indexOf(' / ')+3)||g.name}`,...coDet(g),`小計：${money(g.tot)}`]),'',`公司合計：${money(ct)}`].join('\n');
+    return `<div style="border:2px solid var(--line);border-radius:12px;padding:8px 10px;margin:10px 0"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:1.05em">${esc(c)} <small class="hint" style="margin:0">${gs.length} 位婚顧</small></b><span class="row" style="gap:8px;align-items:center"><b>公司合計 ${money(ct)}</b><button type="button" class="btn sm" data-copytext="${esc(tx)}" style="padding:0 8px">複製公司明細</button></span></div>${gs.map(blk).join('')}</div>`}).join('')||'<p class="hint">這個月沒有要匯的回金。</p>';
   /* 之前月份還沒勾的 */
   const pv=$('billPrev');if(pv){const ms=new Set();Object.values(DB.orders).forEach(x=>{if(x.date&&!x.sample)ms.add(x.date.slice(0,7))});(S.ledger||[]).forEach(l=>ms.add(String(l.date||'').slice(0,7)));if(AIRSYNC)(AIRSYNC.orders||[]).forEach(z=>ms.add(String(z.date||'').slice(0,7)));
     const prev=[...ms].filter(m=>/^\d{4}-\d{2}$/.test(m)&&m<ym).sort().reverse(),rows=[];
@@ -3213,7 +3380,8 @@ function invoiceHtml(name){const ym=$('billMonth').value,g=billGroups(ym).find(z
   const B=bank.join(' ').replace(/\s+/g,' '),bName=(B.match(/^(.*?)\s*帳號/)||[,bank[0]||''])[1].trim(),bAcct=(B.match(/帳號[:：]\s*([\d-]+)/)||[,''])[1];
   const R2=rows.concat(Array.from({length:Math.max(0,5-rows.length)},()=>null));
   const html=`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>廠商請款單 ${e(no)} ${e(name)}</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&family=Great+Vibes&family=Corinthia&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
+<!-- 2026-12-11 合約／文件用的裝飾字型改成背景載入，不再拖慢開頁 -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&family=Great+Vibes&family=Corinthia&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{--ink:#3A2A1C;--brown:#7A5530;--gold:#A9793B;--line:#CDB89C;--soft:#F3EADF;--soft2:#EEE3D4}
 *{box-sizing:border-box}body{margin:0;background:#E9E1D8;color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -3354,12 +3522,17 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||t.id!=='otOkChk'|
 /* 2026-11-02 Nicole：待辦和訂單頁相通——訂單頁上方列出這張單目前的待辦，每項都能直接按完成；同業照片在側拍照片卡可打勾 */
 function renderOTodo(){const el=$('oTodoBar');if(!el||!o)return;const T=(o.sample?[]:tasksOf(o));el.hidden=!!o.sample;
   const lb=o.lost?`<button type="button" class="btn sm pri" data-olost="0" style="margin-left:auto">恢復訂單</button>`:`<button type="button" class="btn sm" data-olost="1" style="margin-left:auto">標記訂單流失</button>`;
-  el.innerHTML=o.lost?`<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><b style="color:#A0453A">這張單已標記訂單流失</b>${lb}</div>`:T.length?`<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><b style="margin-right:4px">這張單的待辦</b>${T.map(t=>`<span class="chip${t.late?' late':''}" data-ogo="${t.k}" role="button" style="cursor:pointer" title="前往處理">${ST[t.k]}${t.why?'（'+esc(String(t.why).slice(0,40))+'）':''}</span>${TODO_DONE[t.k]?`<button type="button" class="btn sm" data-tdone="${o.id}|${t.k}" style="padding:2px 10px">${TODO_DONE_L[t.k]||'完成'}</button>`:''}`).join('')}${lb}</div>`:`<div class="row" style="gap:6px;align-items:center"><span class="hint" style="margin:0">這張單目前沒有待辦</span>${lb}</div>`;
+  /* 2026-11-30 Nicole：重複的詢問單要「合併」不是「流失」 */const mgT=o.mergedInto&&DB.orders[o.mergedInto];const mgB=`<button type="button" class="btn sm" data-omerge="1">合併到其他單</button>`;
+  el.innerHTML=o.mergedInto?`<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><b style="color:#5B6B7A">這張單已合併到 ${esc(mgT?selLabel(mgT):o.mergedInto)}</b><button type="button" class="btn sm" data-ojump="${esc(o.mergedInto)}">前往</button><button type="button" class="btn sm pri" data-olost="0" style="margin-left:auto">取消合併</button></div>`:o.lost?`<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><b style="color:#A0453A">這張單已標記訂單流失</b>${lb}</div>`:T.length?`<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><b style="margin-right:4px">這張單的待辦</b>${T.map(t=>`<span class="chip${t.late?' late':''}" data-ogo="${t.k}" role="button" style="cursor:pointer" title="前往處理">${ST[t.k]}${t.why?'（'+esc(String(t.why).slice(0,40))+'）':''}</span>${TODO_DONE[t.k]?`<button type="button" class="btn sm" data-tdone="${o.id}|${t.k}" style="padding:2px 10px">${TODO_DONE_L[t.k]||'完成'}</button>`:''}`).join('')}${mgB}${lb}</div>`:`<div class="row" style="gap:6px;align-items:center"><span class="hint" style="margin:0">這張單目前沒有待辦</span>${mgB}${lb}</div>`;
   const pr=$('ptPhotoRow');if(pr){const show=!!o.partner&&!!o.paid;pr.hidden=!show;if(show){$('ptPhotoCb').checked=!!o.ptPhotoAt;$('ptPhotoSt').textContent=o.ptPhotoAt?'已傳同業 '+new Date(+o.ptPhotoAt).toLocaleDateString('zh-TW'):'同業場次：照片要傳給同業負責人'}}}
 /* 2026-11-02 Nicole：點「這張單的待辦」標籤，直接跳到處理的地方 */
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-ogo]');if(!t||!o)return;e.preventDefault();const k=t.dataset.ogo;if(k==='cfsend'||k==='cfwait')goCard('cfSendCard');else if(k==='photo')goCard('photoCard');else if(typeof ST_TAB!=='undefined'&&ST_TAB[k])showTab(ST_TAB[k])});
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-olost]');if(!t||!o)return;e.preventDefault();const on=t.dataset.olost==='1';
-  if(on&&o.paid&&!confirm('這張單已收訂金，確定標記為訂單流失？（訂金退還請另外處理）'))return;o.lost=on;save();try{renderAll()}catch(_){}try{renderOrderSel()}catch(_){}try{renderTodoBadge()}catch(_){}toast(on?'已標記訂單流失':'已恢復訂單')});
+  if(on&&o.paid&&!confirm('這張單已收訂金，確定標記為訂單流失？（訂金退還請另外處理）'))return;const wasMg=!!o.mergedInto;o.lost=on;if(!on)delete o.mergedInto;save();try{renderAll()}catch(_){}try{renderOrderSel()}catch(_){}try{renderTodoBadge()}catch(_){}toast(on?'已標記訂單流失':wasMg?'已取消合併':'已恢復訂單')});
+/* 2026-11-30 合併重複詢問單：輸入要保留的那張單編號，這張單收起來（不算流失、不刪除） */
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-ojump]');if(!t)return;e.preventDefault();const id=t.dataset.ojump,sel=$('orderSel');if(!DB.orders[id]||!sel)return;if(![...sel.options].some(op=>op.value===id))return;sel.value=id;sel.dispatchEvent(new Event('change',{bubbles:true}))});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-omerge]');if(!t||!o)return;e.preventDefault();if(o.paid){toast('已收訂金的單不能合併');return}const q=normNo(prompt('要合併到哪一張單？請輸入保留的那張單的訂單編號（例：20261212NT01）')||'');if(!q)return;const tg=Object.values(DB.orders).find(x=>x&&x.id!==o.id&&!x.mergedInto&&normNo(orderNo(x))===q);if(!tg){toast('找不到這個訂單編號');return}mergeOrder(o,tg)});
+function mergeOrder(src,tg){src.lost=true;src.mergedInto=tg.id;src.mergedAt=Date.now();tg.mergedFrom=[...new Set([...(tg.mergedFrom||[]),src.id])];src.updated=tg.updated=Date.now();save();try{renderAll()}catch(_){}try{renderOrderSel()}catch(_){}try{renderTodoBadge()}catch(_){}toast('已合併到 '+orderNo(tg))}
 document.addEventListener('change',e=>{const t=e.target;if(!t||t.id!=='ptPhotoCb'||!o)return;o.ptPhotoAt=t.checked?Date.now():'';save();try{renderAll()}catch(_){}try{renderOrderSel()}catch(_){}try{renderTodoBadge()}catch(_){}});
 function renderAll(){try{if(o&&o.fleet)lead(o)}catch(_){}try{renderOrderBotSt()}catch(_){}try{renderOTodo()}catch(e){}try{ctHint5()}catch(e){}try{renderAttach()}catch(e){}try{renderQx()}catch(e){}try{renderFormDataBtn()}catch(e){}renderNeed();{const R=headNeed(o,daysTo(o)),k=carKind(o),big=bigDay(o);const rules=[k.lux?'豪車：付款完成就指派車頭':''].filter(Boolean),tr=[k.tesla&&o.colorReq==='紅色'?'紅色特斯拉：下單就派司機':'',k.tesla&&o.colorReq==='黑色'?'黑色特斯拉：用車前 2 個月派司機':'',k.tesla&&o.colorReq==='白色'?(big?'白色特斯拉（當天 5 場以上大日子）：用車前 2 個月派司機':'白色特斯拉：用車前一週派司機'):''].filter(Boolean);$('headHint').textContent=(rules.length?'本單規則：'+rules.join('；')+(R.length&&!String(o.carHead||'').trim()?'　⚠️ 現在該指派了':''):k.tesla&&!k.lux?'特斯拉由你擔任車頭，不用指派車頭。':'本單沒有提前指派車頭的需求。')+(tr.length?'　'+tr.join('；'):'')+(String(o.carHead||'').trim()?'　✅ 已找車頭：司機由車頭安排，用車前 3 天再確認司機資料即可。':'')}$('outPhoto').textContent=PHOTO_TPL+(o.c.photoUrl||'（先貼上照片資料夾連結）');$('photoSt').textContent=o.photoSentAt?'已傳給客人 '+new Date(o.photoSentAt).toLocaleDateString('zh-TW'):'';renderMemoLinks();$('outConfirm').textContent=cfMsg(o);try{renderCfSt()}catch(e){}try{renderCfFlow()}catch(e){}try{renderMemoOk()}catch(e){}renderPay();renderSrc();renderRefs();$('driveLink').innerHTML=o.driveFolder?`<a href="${esc(o.driveFolder)}" target="_blank" rel="noopener">開啟 Drive 資料夾</a>`:'';$('q_no').value=orderNo(o);$('q_code').placeholder=autoCode(o)||'自動';$('q_seq').placeholder=autoSeq(o);renderSum();
   try{renderQAlts()}catch(_){}$('outQuote').textContent=quoteText(o,'zh');if($('outQuoteAdd'))$('outQuoteAdd').textContent=isShut(o)?QUOTE_ADD_SHUTTLE:o.bus?QUOTE_ADD_BUS:QUOTE_ADD;$('outOrder').textContent=orderText(o,'zh');try{renderDepWarn()}catch(_){}
@@ -3368,7 +3541,7 @@ function renderAll(){try{if(o&&o.fleet)lead(o)}catch(_){}try{renderOrderBotSt()}
   $('sampleBar').hidden=!o.sample;renderOrderSel()}
 function comboText(cars){return MODELS.filter(m=>num(cars[m])>0).map(m=>MABBR[m]+(num(cars[m])>1?'*'+num(cars[m]):'')).join('+')}
 function parseCombo(t){const cars={};String(t).split(/[+＋]/).forEach(p=>{const m=p.trim().match(/^(.+?)(?:\s*[*×xX]\s*(\d+))?$/);if(!m)return;const key=m[1].trim().toLowerCase();
-  const id=MODELS.find(x=>MABBR[x].toLowerCase()===key)||MODELS.find(x=>MNAME[x].toLowerCase()===key);if(id)cars[id]=(cars[id]||0)+(m[2]?+m[2]:1)});return cars}
+  const id=MODELS.find(x=>MABBR[x].toLowerCase()===key)||MODELS.find(x=>MNAME[x].toLowerCase()===key||String(MNAMEF[x]||'').toLowerCase()===key);if(id)cars[id]=(cars[id]||0)+(m[2]?+m[2]:1)});return cars}
 function renderPriceSettings(){const ip=(g,m,k)=>{const v=k?S[g][m][k]:S[g][m];return `<td><input type="number" data-p="${g}.${m}${k?'.'+k:''}" id="sp_${g}_${m}${k||''}" value="${blank(v)?'':v}" placeholder="—"></td>`};
   $('priceBody').innerHTML=S.models.map((md,i)=>{const m=md.id;return `<tr><td><input data-mm="${i}.name" id="mm_n${i}" value="${esc(md.name)}"></td><td><input data-mm="${i}.brand" id="mm_b${i}" value="${esc(md.brand)}" style="min-width:80px"></td><td><input data-mm="${i}.abbr" id="mm_a${i}" value="${esc(md.abbr)}" style="min-width:70px"></td>${ip('seats',m)}
     ${['price','p2','short','p1','ptrip','ot'].map(k=>ip(k,m)).join('')}${DK.map(k=>ip('dp',m,k)).join('')}<td><button class="btn sm danger" data-mdel="${i}">刪除</button></td></tr>`}).join('');
@@ -3438,7 +3611,7 @@ const QSNAP_K=['cars','hours','km','zones','zoneName','tripKm','colorReq','color
 function qSnap(x){const r={};QSNAP_K.forEach(k=>{if(x[k]!==undefined)r[k]=JSON.parse(JSON.stringify(x[k]))});return r}
 function qParseCars(t){const m=String(t||'').match(/預約車款：([^\n]+)/);if(!m)return null;const N={'一':1,'兩':2,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10};const cars={};MODELS.forEach(k=>cars[k]=0);let ok=0;
   m[1].split(/[、,，]/).forEach(p=>{p=p.trim();const q=p.match(/\s*(?:([一兩二三四五六七八九十])台|[×x*]\s*(\d+)|(\d+)\s*台)\s*$/);const n=q?(q[1]?N[q[1]]:+(q[2]||q[3])):1;const nm=(q?p.slice(0,q.index):p).trim().toLowerCase();if(!nm)return;
-    const hit=MODELS.find(k=>String(MNAME[k]||'').toLowerCase()===nm)||MODELS.find(k=>{const a=String(MNAME[k]||'').toLowerCase();return a.endsWith(' '+nm)||nm.endsWith(a)})||MODELS.find(k=>String(MABBR[k]||'').toLowerCase()===nm);if(hit){cars[hit]+=n;ok++}});return ok?cars:null}
+    const hit=MODELS.find(k=>String(MNAME[k]||'').toLowerCase()===nm||String(MNAMEF[k]||'').toLowerCase()===nm)||MODELS.find(k=>{const a=String(MNAME[k]||'').toLowerCase();return a.endsWith(' '+nm)||nm.endsWith(a)})||MODELS.find(k=>String(MABBR[k]||'').toLowerCase()===nm);if(hit){cars[hit]+=n;ok++}});return ok?cars:null}
 
 /* 2026-11-18 Nicole：客人反映付款連結訂金金額不對（訂單車款事後被改，付款頁用的是當下重算的訂金）。
  * 傳／複製下單訊息時把當時的訂金鎖住（depLock），付款連結一律收這個金額；之後訂單金額變了，這裡會提醒要重傳下單訊息。 */
@@ -3524,7 +3697,7 @@ function tasksOf(x){const st=stageOf(x);if(st==='sample'||st==='lost')return[];c
     return T.filter(t=>t.k==='tt'||t.k==='nodrv'||t.k==='call'||t.k==='ptinfo'||t.k==='ptphoto')}
   return T}
 /* 2026-10-20 搜尋／用車日清單：下一步（待辦第一項，不含聯絡新人）或目前完成到哪一步 */
-function kwStatus(x){const st=stageOf(x);if(st==='sample')return null;if(st==='lost')return{t:'訂單流失',ok:true};
+function kwStatus(x){const st=stageOf(x);if(st==='sample')return null;if(x.mergedInto)return{t:'已合併訂單',ok:true};if(st==='lost')return{t:'訂單流失',ok:true};
   const T=tasksOf(x).filter(t=>t.k!=='call');if(T.length){const t=T.find(z=>z.late)||T[0];return{t:'下一步：'+(ST[t.k]||t.k)}}
   if(st==='done')return{t:'✅ 已完成',ok:true};const M=MEMOS&&MEMOS[normNo(orderNo(x))]||{};
   if(x.callAt)return{t:'✅ 負責人已聯絡新人',ok:true};if(x.pubAt||M.pub)return{t:'✅ 已發送司機派車單',ok:true};
@@ -3553,27 +3726,34 @@ function drRender(k){const el=document.querySelector(`.dr-bar[data-dr="${k}"]`);
   Object.values(DB.orders).forEach(x=>{if(!x||x.sample||!x.date||x.date<a0||x.date>a1)return;try{if(stageOf(x)==='lost')return}catch(_){}cnt[x.date]=(cnt[x.date]||0)+1});
   const days=Object.keys(cnt).sort(),one=r.f&&r.f===r.t?r.f:'',WD='日一二三四五六';
   const dOpt=days.map(d=>`<option value="d:${d}"${one===d?' selected':''}>${d.slice(5).replace('-','/')}（${WD[new Date(d+'T00:00').getDay()]}）${cnt[d]} 單</option>`).join('');
-  el.innerHTML=`<span class="lbl">用車日</span><select data-drsel="${k}" style="width:auto;flex:0 0 auto;max-width:100%"><option value="">${days.length?'選有禮車的日期':'近一個月沒有禮車'}</option>${days.length?`<optgroup label="近一個月有禮車">${dOpt}</optgroup>`:''}<optgroup label="區間">${P.map(([p,l])=>`<option value="${p}">${l}</option>`).join('')}</optgroup>${drOn(k)?'<option value="clear">清除日期</option>':''}</select><span style="font-size:.85rem;color:var(--muted)">或自訂區間</span><input type="date" data-drf="${k}" value="${r.f}"> – <input type="date" data-drt="${k}" value="${r.t}">`}   /* 2026-10-20 快捷改成下拉選單，不佔版面 */
+  el.innerHTML=`<span class="lbl">用車日</span><select data-drsel="${k}" style="width:auto;flex:0 0 auto;max-width:100%"><option value="">${days.length?'選有禮車的日期':'近一個月沒有禮車'}</option>${days.length?`<optgroup label="近一個月有禮車">${dOpt}</optgroup>`:''}<optgroup label="區間">${P.map(([p,l])=>`<option value="${p}">${l}</option>`).join('')}</optgroup>${drOn(k)?'<option value="clear">清除日期</option>':''}</select><span style="font-size:.85rem;color:var(--muted)">或選年/月</span>${drYmHtml(k)}`}   /* 2026-11-28 Nicole：自己輸入日期不好選，改成先選年/月（預設今年）再列出有訂車的日期 */
+function drYmHtml(k){const r=DR[k],Y0=new Date().getFullYear(),y=+(r.y||Y0),m=r.m||'',cnt={},mc={};
+  Object.values(DB.orders).forEach(x=>{if(!x||x.sample||!x.date||x.date.slice(0,4)!==String(y))return;try{if(stageOf(x)==='lost')return}catch(_){}const mm=x.date.slice(5,7);mc[mm]=(mc[mm]||0)+1;if(m&&mm===m)cnt[x.date]=(cnt[x.date]||0)+1});
+  const ys=[];for(let i=Y0-1;i<=Y0+2;i++)ys.push(i);const WD='日一二三四五六';
+  let h=`<select data-dry="${k}" style="width:auto;flex:0 0 auto">${ys.map(v=>`<option value="${v}"${v===y?' selected':''}>${v} 年</option>`).join('')}</select><select data-drm="${k}" style="width:auto;flex:0 0 auto"><option value="">選月份</option>${Array.from({length:12},(_,i)=>{const mm=String(i+1).padStart(2,'0');return `<option value="${mm}"${mm===m?' selected':''}>${i+1} 月${mc[mm]?' ('+mc[mm]+' 單)':''}</option>`}).join('')}</select>`;
+  if(m){const days=Object.keys(cnt).sort(),one=r.f&&r.f===r.t?r.f:'';h+=`<select data-drsel="${k}" style="width:auto;flex:0 0 auto;max-width:100%"><option value="">${days.length?'選有訂車的日期':'這個月沒有訂車'}</option><option value="m:${y}-${m}"${!one&&r.f===y+'-'+m+'-01'?' selected':''}>整個月</option>${days.map(d=>`<option value="d:${d}"${one===d?' selected':''}>${d.slice(5).replace('-','/')} (${WD[new Date(d+'T00:00').getDay()]}) ${cnt[d]} 單</option>`).join('')}</select>`}
+  return h}
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;if(t.dataset.dry){const k=t.dataset.dry;DR[k].y=t.value;DR[k].m='';drRender(k)}else if(t.dataset.drm){const k=t.dataset.drm,y=DR[k].y||String(new Date().getFullYear());DR[k].y=y;DR[k].m=t.value;if(t.value){const last=new Date(+y,+t.value,0).getDate();DR[k].f=y+'-'+t.value+'-01';DR[k].t=y+'-'+t.value+'-'+String(last).padStart(2,'0');drChanged(k)}else drRender(k)}});   /* 2026-10-20 快捷改成下拉選單，不佔版面 */
 function drChanged(k){drRender(k);if(k==='todo'){todoSel.clear();renderTodo()}else if(window.kwDateChanged)window.kwDateChanged()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-drp]');if(!b)return;e.preventDefault();const[k,p]=b.dataset.drp.split(':');
-  if(p==='clear'){DR[k].f='';DR[k].t=''}else{const[a,c]=drPreset(p);DR[k].f=a;DR[k].t=c}drChanged(k)});
-document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.drsel||!t.value)return;const k=t.dataset.drsel,p=t.value;if(p==='clear'){DR[k].f='';DR[k].t=''}else if(p.indexOf('d:')===0){DR[k].f=DR[k].t=p.slice(2)}else{const[a,c]=drPreset(p);DR[k].f=a;DR[k].t=c}drChanged(k)});
+  if(p==='clear'){DR[k].f='';DR[k].t='';DR[k].m=''}else{const[a,c]=drPreset(p);DR[k].f=a;DR[k].t=c}drChanged(k)});
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.drsel||!t.value)return;const k=t.dataset.drsel,p=t.value;if(p==='clear'){DR[k].f='';DR[k].t='';DR[k].m=''}else if(p.indexOf('d:')===0){DR[k].f=DR[k].t=p.slice(2)}else if(p.indexOf('m:')===0){const[y,m]=p.slice(2).split('-'),last=new Date(+y,+m,0).getDate();DR[k].f=y+'-'+m+'-01';DR[k].t=y+'-'+m+'-'+String(last).padStart(2,'0')}else{const[a,c]=drPreset(p);DR[k].f=a;DR[k].t=c}drChanged(k)});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset)return;if(t.dataset.drf){const k=t.dataset.drf;DR[k].f=t.value;if(DR[k].t&&t.value&&DR[k].t<t.value)DR[k].t=t.value;drChanged(k)}else if(t.dataset.drt){const k=t.dataset.drt;DR[k].t=t.value;if(DR[k].f&&t.value&&DR[k].f>t.value)DR[k].f=t.value;drChanged(k)}});
 function todoRows(){const q=normNo($('todoQ').value),late=$('todoLate').checked;
   return Object.values(DB.orders).filter(x=>!x.sample).map(x=>({x,T:tasksOf(x),st:stageOf(x)})).filter(r=>{
-    if(todoF==='lost'||todoF==='done'){if(r.st!==todoF)return false}else if(todoF==='all'){if(!r.T.length)return false}else if(!r.T.some(t=>t.k===todoF))return false;
+    if(todoF==='lost'||todoF==='done'){if(r.st!==todoF||(todoF==='lost'&&r.x.mergedInto))return false}else if(todoF==='all'){if(!r.T.length)return false}else if(!r.T.some(t=>t.k===todoF))return false;
     if(!drIn('todo',r.x))return false;
     if(late&&!r.T.some(t=>t.late&&(todoF==='all'||t.k===todoF)))return false;
     if(q&&!normNo([findCode(r.x),orderNo(r.x),r.x.c.chatName,r.x.c.groom,r.x.c.bride,r.x.partner?r.x.partner.co:''].join(' ')).includes(q))return false;return true})
   .sort((a,b)=>(a.x.date||'9').localeCompare(b.x.date||'9'))}
 function renderTodoBadge(){let n=0;Object.values(DB.orders).forEach(x=>{if(tasksOf(x).some(t=>t.late))n++});$('btnTodo').innerHTML='待辦'+(n?`<b>${n}</b>`:'')}
-function renderTodo(){if(!document.querySelector('.dr-bar[data-dr="todo"] input'))drRender('todo');const all=Object.values(DB.orders).filter(x=>!x.sample&&drIn('todo',x)).map(x=>({T:tasksOf(x),st:stageOf(x)}));
+function renderTodo(){if(!document.querySelector('.dr-bar[data-dr="todo"] input'))drRender('todo');const all=Object.values(DB.orders).filter(x=>!x.sample&&drIn('todo',x)).map(x=>({x,T:tasksOf(x),st:stageOf(x)}));
   const cnt=k=>all.filter(r=>r.T.some(t=>t.k===k)).length,lc=k=>all.filter(r=>r.T.some(t=>t.k===k&&t.late)).length;
   const chip=(k,l,n,ln)=>`<button class="btn sm${todoF===k?' pri':''}" data-tf="${k}">${l} ${n}${ln?`<span class="chip late" style="margin-left:4px">${ln} 逾期</span>`:''}</button>`;
   /* 跟同業有關的待辦集中在「🤝 同業」一區（Nicole 2026-10-13） */
   const PT_K=['ptask','ptinfo','ptphoto'];
   $('todoChips').innerHTML=chip('all','全部待辦',all.filter(r=>r.T.length).length,all.filter(r=>r.T.some(t=>t.late)).length)+Object.keys(ST).filter(k=>PT_K.indexOf(k)<0).map(k=>chip(k,ST[k],cnt(k),lc(k))).join('')
-    +chip('lost','訂單流失',all.filter(r=>r.st==='lost').length,0)+chip('done','已完成',all.filter(r=>r.st==='done').length,0);
+    +chip('lost','訂單流失',all.filter(r=>r.st==='lost'&&!r.x.mergedInto).length,0)+chip('done','已完成',all.filter(r=>r.st==='done').length,0);
   if($('todoPtChips')){$('todoPtChips').innerHTML=PT_K.map(k=>chip(k,ST[k],cnt(k),lc(k))).join('');const mj=$('mjBox'),pb=$('todoPtBox');if(mj&&pb&&mj.parentNode!==pb){mj.style.marginBottom='0';pb.appendChild(mj)}}
   const rows=todoRows();[...todoSel].forEach(id=>{if(!rows.some(r=>r.x.id===id))todoSel.delete(id)});
   const B=[['tsAll',todoSel.size&&todoSel.size===rows.length?'取消全選':'全選'],['tsNames','複製客人名稱']];
@@ -3844,7 +4024,14 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.da
   x.headOnly=t.checked;x.updated=Date.now();store('nwcw_orders',DB);try{pushSync()}catch(_){}try{renderLg()}catch(_){}try{renderLgCard()}catch(_){}try{renderPtCard()}catch(_){}try{renderLsn()}catch(_){}toast(t.checked?'已設定：此群組只有車頭（不需綁定車卡、不發禮車教案）':'已取消「只有車頭」');});
 document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='lgDate'){renderLg();return}if(!t.dataset||!t.dataset.lgdone)return;const x=DB.orders[t.dataset.lgdone];if(!x)return;
   x.lgAt=t.checked?Date.now():0;x.updated=Date.now();store('nwcw_orders',DB);try{pushSync()}catch(_){}renderLg();try{renderLgCard()}catch(_){}});
-async function loadInbox(){try{IB=await ibCall({action:'inbox'});renderInbox()}catch(e){if(!$('inboxModal').hidden)$('ibList').innerHTML='<p class="hint">讀取失敗，請按重新整理</p>'}}
+/* 2026-11-24 Nicole：FB／IG 婚禮詢問自動建立詢問單（不用等回答婚期、不用手動按建立報價），進追蹤名單才不會漏追；同一個帳號只建一張 */
+let ibAutoOk=false;function ibAutoMeta(){if(!Array.isArray(IB)||!syncReady||!ibAutoOk)return;let n=0;const ids=[];IB.forEach(u=>{const ch=ibChOf(u.uid);if(ch!=='FB'&&ch!=='IG')return;if(u.vendor||u.spam||!['禮車',''].includes(u.cat||''))return;try{if(ibIsAir(u))return}catch(_){}if(u.nameHint&&DB.orders[u.nameHint])return;if(/婚禮顧問|婚顧|studio|工作室|攝影|錄影|婚紗|禮服|新秘|^tai\s*nicole$|^nicole\s*tai$/i.test(String(u.name||'').replace(/^\((fb|ig)\)/,'').trim()))return;if((u.texts||[]).every(t=>/^\s*(測試|test)\s*$/i.test(t)))return;if(u.order&&DB.orders[u.order])return;if(u.order&&(DB.deleted||{})[u.order])return;if(Object.values(DB.orders).some(x=>x&&x.c&&x.c.ibUid===u.uid))return;
+  const d=(u.bot&&u.bot.data)||{},x=newOrder();x.c.chatName=String(u.name||'').replace(/^\((fb|ig)\)/,'');x.c.channel=ch;x.c.ibUid=u.uid;{const hd=ibDateOf(u);if(hd)x.date=hd}
+  x.need.dateSt=d.st||'';x.need.month=d.iso?'':(d.month||'').trim();x.need.brand={tesla:'特斯拉',benz:'賓士',other:'其他'}[d.brand]||'';x.c.meet=d.groomAddr||d.groom||'';x.c.wed=d.brideAddr||d.bride||'';if(d.venue){x.c.o1=d.venueAddr||d.venue;x.c.o1L='宴客餐廳'}x.cityA=countyOf(x.c.meet);x.cityB=countyOf(x.c.wed);
+  x.inqAt=+u.since||+u.last||Date.now();x.src.from=ch;x.src.fromAuto=1;try{ibSrcOf(x,u)}catch(_){}x.autoIb=Date.now();
+  x.need.note=[ch+' 自動建立的詢問單(還沒報價)','婚期:'+(d.date||x.date||'—'),'地區:'+(d.area||'—'),'客人最近訊息:'+(u.texts||[]).slice(-3).join(' / ')].join('\n');x.updated=Date.now();DB.orders[x.id]=x;ids.push([u.uid,x.id]);n++});
+  if(!n)return;store('nwcw_orders',DB);pushSync();ids.forEach(([uid,id])=>{ibCall({action:'inboxSet',uids:[uid],set:{order:id}}).catch(()=>{})});toast('已自動建立 '+n+' 位 FB/IG 客人的詢問單')}
+async function loadInbox(){try{IB=await ibCall({action:'inbox'});try{ibAutoMeta()}catch(_){}renderInbox()}catch(e){if(!$('inboxModal').hidden)$('ibList').innerHTML='<p class="hint">讀取失敗，請按重新整理</p>'}}
 function ibAgo(t){const m=Math.round((Date.now()-t)/60000);return m<60?m+' 分鐘前':m<1440?Math.round(m/60)+' 小時前':Math.round(m/1440)+' 天前'}
 function renderInbox(){const n=IB.filter(u=>u.pending).length;$('btnInbox').innerHTML='訊息'+(n?`<b>${n}</b>`:'');try{renderRecent()}catch(_){}
   /* 2026-10-19 底部「訊息」紅點跟著實際待回覆數更新（之前沿用首頁舊的暫存數字，回覆完還顯示 1） */
@@ -3908,7 +4095,7 @@ async function ibQuote(uid){let u=IB.find(x=>x.uid===uid);if(!u)return;const min
     if(!(u.order&&DB.orders[u.order])&&l){u.order=l.id;toast('這位客人已經有報價，直接開啟')}}
   ibQuote0(uid)}
 /* 2026-11-20 Nicole：客人訊息有「來源：官網」→ 客人怎麼找到我們自動帶「官網」；建立／開啟報價後最近詢問自動收起，不佔版面 */
-function ibSrcOf(x,u){const t=(u.texts||[]).join('\n')+'\n'+String((u.bot&&u.bot.data&&u.bot.data.text)||'');if(!/來源\s*[:：]\s*官網/.test(t))return false;x.src=x.src||{};if(x.src.from)return false;x.src.from='官網';return true}
+function ibSrcOf(x,u){const t=(u.texts||[]).join('\n')+'\n'+String((u.bot&&u.bot.data&&u.bot.data.text)||'');const v=/來源\s*[:：]\s*官網/.test(t)?'官網':/google|谷歌|估狗|搜尋到|網路上搜/i.test(t)?'Google 搜尋／地圖':/朋友(介紹|推薦)|親友(介紹|推薦)/.test(t)?'朋友介紹':/(看|在|從)\s*(IG|instagram)/i.test(t)?'IG':/(看|在|從)\s*(FB|臉書|facebook)/i.test(t)?'FB':/chatgpt|gemini|AI\s*推薦/i.test(t)?'AI 推薦':'';if(!v)return false;x.src=x.src||{};if(x.src.from)return false;x.src.from=v;x.src.fromAuto=1;return true}
 function ibFold(){const b=$('recentFold');if(b&&b.getAttribute('aria-expanded')==='true')b.click()}
 function ibQuote0(uid){const u=IB.find(x=>x.uid===uid);if(!u)return;$('inboxModal').hidden=true;ibFold();
   if(u.order&&DB.orders[u.order]){o=DB.orders[u.order];DB.cur=o.id;let ch=ibPin(o,uid);if(ibSrcOf(o,u))ch=true;const hd=!o.date&&ibDateOf(u);if(hd){o.date=hd;ch=true;toast('已帶入客人說的婚期 '+hd.slice(5).replace('-','/')+'，請再確認')}{const ti=ibInfoOf(u),c=o.c,got=[];if(!c.meet&&ti.groom){c.meet=ti.groom;o.cityA=countyOf(c.meet);got.push('男方')}if(!c.wed&&ti.bride){c.wed=ti.bride;o.cityB=countyOf(c.wed);got.push('女方')}if(!c.o1&&ti.venue){c.o1=ti.venue;c.o1L='宴客餐廳';got.push('餐廳')}if(!c.start&&ti.start){c.start=ti.start;if(ti.end&&!c.end)c.end=ti.end;got.push('時間')}if(got.length){ch=true;setTimeout(()=>toast('已帶入客人說的'+got.join('、')+'，請再確認'),1200)}}if(ch)save();else store('nwcw_orders',DB);loadOrder();showTab('quote');return}
@@ -4066,16 +4253,18 @@ function showTab(name){if(name==='couple')name='contract';if(name==='dispatch')n
   document.querySelectorAll('section.tab').forEach(s=>s.hidden=s.id!=='tab-'+name);{const z=$('delZone');if(z)z.hidden=name==='settings'||name==='refs';const b=$('btnDel');if(b&&delStep){delStep=0;clearTimeout(delTimer);b.textContent='🗑 刪除此訂單';$('delHint').textContent=''}}try{sessionStorage.setItem('nwcw_tab',name)}catch(_){}}
 
 /* ---------- 關鍵字搜尋：單號、客人名稱、新人、電話、地址、婚顧／廠商、備註…（空白分開可多個關鍵字） ---------- */
-(function(){const inp=$('kwQ'),box=$('kwResults');if(!inp||!box)return;let shown=[],act=-1,kwF='valid';
+(function(){const inp=$('kwQ'),box=$('kwResults');if(!inp||!box)return;let shown=[],act=-1,kwF='valid',kwAuto=false;
   const hay=x=>JSON.stringify(x).toLowerCase()+' '+String(tripCode(x)+' '+orderNo(x)).toLowerCase();
-  function render(){const terms=inp.value.trim().toLowerCase().split(/\s+/).filter(Boolean),dOn=drOn('kw');if(!terms.length&&!dOn){box.hidden=true;return}
+  function render(){const terms=inp.value.trim().toLowerCase().split(/\s+/).filter(Boolean).map(t=>t.replace(/^q-([a-z0-9]{4,5})(-\d+)?$/,'$1')),dOn=drOn('kw');   /* 2026-12-02 Nicole：搜 Q-NWQY-1 也要找得到 */if(!terms.length&&!dOn){box.hidden=true;return}
     const base=Object.values(DB.orders).filter(x=>!x.sample&&drIn('kw',x)),grp=x=>{const st=stageOf(x);return st==='lost'?'lost':st==='inq'?'inq':'valid'};   /* 2026-10-20 預設只列有效訂單；詢價中、訂單流失另外篩選 */
     const KF=[['valid','有效訂單'],['inq','詢價中'],['lost','訂單流失'],['all','全部']],kc={valid:0,inq:0,lost:0,all:base.length};base.forEach(x=>kc[grp(x)]++);
-    shown=base.filter(x=>kwF==='all'||grp(x)===kwF).filter(x=>{const h=hay(x),hd=h.replace(/[\s-]/g,'');return terms.every(t=>{const td=t.replace(/[\s-]/g,'');return h.includes(t)||(/^\d{3,}$/.test(td)&&hd.includes(td))})})
+    const hit=x=>{const h=hay(x),hd=h.replace(/[\s-]/g,'');return terms.every(t=>{const td=t.replace(/[\s-]/g,'');return h.includes(t)||(/^\d{3,}$/.test(td)&&hd.includes(td))})};
+    if(terms.length&&kwF==='valid'&&!base.some(x=>grp(x)==='valid'&&hit(x))&&base.some(hit)){kwF='all';kwAuto=true}   /* 2026-12-02 Nicole：搜「書書」找不到（她在詢價中）→ 有效訂單沒有符合時，自動改列全部 */
+    shown=base.filter(x=>kwF==='all'||grp(x)===kwF).filter(hit)
       .sort((a,b)=>dOn?String(a.date||'').localeCompare(String(b.date||''))||String(orderNo(a)).localeCompare(String(orderNo(b))):String(b.date||'').localeCompare(String(a.date||'')));
     const tot=shown.length;shown=shown.slice(0,dOn?200:20);
     box.innerHTML=(dOn?`<div class="kw-head">用車日 ${esc(drLabel('kw'))}${terms.length?'＋關鍵字':''}：共 ${tot} 趟${tot>shown.length?'（只列前 '+shown.length+' 趟）':''}</div>`:'')+`<div class="kw-head" style="display:flex;gap:6px;flex-wrap:wrap">${KF.map(([k,l])=>`<span role="button" data-kwf="${k}" style="cursor:pointer;padding:2px 10px;border-radius:999px;border:1px solid var(--line);${kwF===k?'background:#A7804F;color:#fff;border-color:#A7804F':''}">${l} ${kc[k]}</span>`).join('')}</div>`+(shown.length?shown.map((x,i)=>{const c=x.c||{},v=(x.src&&x.src.vendor)||'',st=STAGE_LABEL[stageOf(x)]||'';
-      const ks=kwStatus(x),cl=(x.paid&&!x.callAt&&!preDispatch(x)&&tasksOf(x).some(t=>t.k==='call')?`<span class="kw-call" role="button" data-call="${i}" style="cursor:pointer;background:#A0453A;color:#fff">已聯絡新人</span>`:'')+(ks?`<span class="kw-call${ks.ok?' ok':''}">${esc(ks.t)}</span>`:'');   /* 2026-11-14 Nicole：搜尋代碼後要能直接按「已聯絡新人」 */   // 2026-10-20 顯示這張單的下一步或已完成到哪
+      const ks=kwStatus(x),cl=(x.paid&&!x.callAt&&!preDispatch(x)&&tasksOf(x).some(t=>t.k==='call')?`<span class="kw-call" role="button" data-call="${i}" style="cursor:pointer;background:#fff;color:#A0453A;border:1px solid #A0453A" title="點一下標記負責人已聯絡新人">☎️ 未聯絡新人</span>`:'')+(ks?`<span class="kw-call${ks.ok?' ok':''}">${esc(ks.t)}</span>`:'');   /* 2026-11-14 Nicole：搜尋代碼後要能直接按「已聯絡新人」 */   // 2026-10-20 顯示這張單的下一步或已完成到哪
       return `<button type="button" data-i="${i}"${i===act?' class="on"':''}>${cl}<b>${esc(tripCode(x))}｜${esc(orderNo(x))}</b>${esc(c.chatName||[c.groom,c.bride].filter(Boolean).join('＆')||'未命名')}<small>${esc([x.date,st,v?('婚顧／廠商 '+v+((x.src||{}).agent?' '+x.src.agent:'')+((x.src||{}).mode?'（'+x.src.mode+'）':'')):'',c.groom&&c.bride?c.groom+'＆'+c.bride:''].filter(Boolean).join('　'))}</small></button>`}).join(''):'<div class="empty">找不到相關訂單</div>');
     box.hidden=false}
   const dBtn=$('kwDateBtn'),dPop=$('kwDatePop');
@@ -4084,13 +4273,14 @@ function showTab(name){if(name==='couple')name='contract';if(name==='dispatch')n
   $('kwDateShow').addEventListener('click',e=>{e.preventDefault();dPop.hidden=true;act=-1;render()});
   document.addEventListener('mousedown',e=>{if(!dPop.hidden&&!e.target.closest('.kw-date'))dPop.hidden=true;if(!box.hidden&&!e.target.closest('.kw-search')&&!e.target.closest('.kw-date')&&document.activeElement!==inp)box.hidden=true});
   function open(x){box.hidden=true;inp.blur();o=x;save();loadOrder();autoTab(o);try{window.scrollTo(0,0)}catch(e){}}
-  inp.addEventListener('input',e=>{if(e.inputType==='insertFromPaste'&&kwCodeOpen(inp.value)){inp.value='';box.hidden=true;inp.blur();return}act=-1;render()});inp.addEventListener('focus',()=>{if(inp.value.trim()||drOn('kw'))render()});
+  inp.addEventListener('input',e=>{if(e.inputType==='insertFromPaste'&&kwCodeOpen(inp.value)){inp.value='';box.hidden=true;inp.blur();return}act=-1;if(kwAuto){kwF='valid';kwAuto=false}render()});inp.addEventListener('focus',()=>{if(inp.value.trim()||drOn('kw'))render()});
   inp.addEventListener('blur',()=>setTimeout(()=>{box.hidden=true},200));
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&act<0&&kwCodeOpen(inp.value)){e.preventDefault();inp.value='';box.hidden=true;inp.blur();return}if(box.hidden||!shown.length)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=(act+(e.key==='ArrowDown'?1:-1)+shown.length)%shown.length;render()}else if(e.key==='Enter'){e.preventDefault();open(shown[act>=0?act:0])}else if(e.key==='Escape')box.hidden=true});
-  box.addEventListener('mousedown',e=>{{const f=e.target.closest('[data-kwf]');if(f){e.preventDefault();kwF=f.dataset.kwf;act=-1;render();return}}const c=e.target.closest('[data-call]');if(c){e.preventDefault();const x=shown[+c.dataset.call];if(x){const t=Date.now();x.callAt=t;x.updated=t;DB.orders[x.id]=x;if(o&&o.id===x.id){o.callAt=t;o.updated=t}store('nwcw_orders',DB);pushSync();try{renderAll()}catch(_){}render();toast('已記錄：'+tripCode(x)+' 主禮車司機已聯絡新人')}return}
+  box.addEventListener('mousedown',e=>{{const f=e.target.closest('[data-kwf]');if(f){e.preventDefault();kwF=f.dataset.kwf;act=-1;render();return}}const c=e.target.closest('[data-call]');if(c){e.preventDefault();const x=shown[+c.dataset.call];if(x&&confirm(tripCode(x)+' 負責人已經聯絡新人了嗎？\n按「確定」標記為已聯絡')){   /* 2026-12-06 Nicole：原本紅底「已聯絡新人」看起來像狀態，改成顯示「未聯絡新人」，點了要再確認 */const t=Date.now();x.callAt=t;x.updated=t;DB.orders[x.id]=x;if(o&&o.id===x.id){o.callAt=t;o.updated=t}store('nwcw_orders',DB);pushSync();try{renderAll()}catch(_){}render();toast('已記錄：'+tripCode(x)+' 主禮車司機已聯絡新人')}return}
     const b=e.target.closest('button[data-i]');if(!b)return;e.preventDefault();open(shown[+b.dataset.i])});
+  try{const kw=new URLSearchParams(location.search).get('kw');if(kw)setTimeout(()=>{if(!kwCodeOpen(kw)){inp.value=kw;render();inp.focus()}},1200)}catch(_){}   /* 2026-12-02 Nicole：機場系統搜不到時可直接帶關鍵字到禮車系統 */
 })();
-function loadOrder(){if(delStep){delStep=0;clearTimeout(delTimer);const b=$('btnDel');if(b)b.textContent='🗑 刪除此訂單';const h=$('delHint');if(h)h.textContent=''}migrate(o);syncFleet();fillInputs();renderLangs();renderCars();renderFleet();renderFlow();renderAll()}
+function loadOrder(){if(delStep){delStep=0;clearTimeout(delTimer);const b=$('btnDel');if(b)b.textContent='🗑 刪除此訂單';const h=$('delHint');if(h)h.textContent=''}migrate(o);syncFleet();fillInputs();drvAreaAuto();renderLangs();renderCars();renderFleet();renderFlow();renderAll()}
 let pendingOpen=null;
 function openFromHash(){
   try{const m=location.hash.match(/(?:^#|&)open=([^&]+)/);if(m)pendingOpen=decodeURIComponent(m[1])}catch(_){}
@@ -4231,17 +4421,20 @@ document.addEventListener('click',e=>{const d=e.target.closest&&e.target.closest
 let DRV=[];try{DRV=JSON.parse(localStorage.getItem('nwcw_drivers')||'[]')}catch(_){DRV=[]}
 const nz=s=>String(s||'').toLowerCase().replace(/[\s\-_()（）]/g,'');
 function drvModelOk(d,m){const txt=nz(d.brand+' '+d.model+' '+d.spec);const toks=[MNAME[m],MABBR[m]].map(nz).filter(t=>t.length>=2);return toks.some(t=>txt.includes(t)||txt.includes(t.replace(/^benz|^bmw|^tesla/,'')))}
+/* 2026-12-05 Nicole：選司機的地區預設＝這張單的集合點縣市，不用一直切換（手動改了就照手動，換單再自動） */
+function drvAreaAuto(){const el=$('drvArea');if(!el||!o)return;const cy=String(o.cityA||countyOf((o.c||{}).meet)||'').replace(/臺/g,'台');if(!cy)return;const M=DRV_AREA_();const r=Object.keys(M).find(k=>M[k].some(n=>cy.includes(n)));if(r)el.value=r}
 function DRV_AREA_(){return {'北部':['基隆','台北','新北','桃園','新竹','宜蘭'],'中部':['苗栗','台中','彰化','南投','雲林'],'南部':['嘉義','台南','高雄','屏東'],'東部':['花蓮','台東']}}
 /* 有選升等就用升等後的車款找司機 */
-function upId(f){const u=String(f.up||'').trim();if(!u)return'';const m=S.models.find(z=>z.name===u||z.abbr===u);return m?m.id:''}
+function upId(f){const u=String(f.up||'').trim();if(!u)return'';const m=S.models.find(z=>z.name===u||z.abbr===u||noYr(z.name)===noYr(u));return m?m.id:''}
 function drvColorOk(d,c){const w=String(c||'').replace(/色/g,'').trim();if(!w)return true;const dc=String(d.color||'');return dc.includes(w)||dc.includes(w[0])}
 /* 禮車助手車卡狀態（後台 drivers 名單帶 wc）：綁定、保險是否在效期 */
-function wcTag(d){const w=d&&d.wc;if(!w)return'';if(!w.bound)return'未綁車卡';if(!w.ins)return'⚠️未傳保險';if(!w.exp)return'⚠️保險日期待確認';if(!w.expOk)return'⛔保險已過期 '+w.exp.replace(/-/g,'/');return'✅保險至 '+w.exp.replace(/-/g,'/')+(w.both?'':'（部分）')}
+function wcTag(d){const w=d&&d.wc;if(!w)return'';if(!w.bound)return'未綁車卡';if(w.na)return'⛔拒派 '+w.na;   /* 2026-11-27 Nicole：車卡勾沒有強制險／任意險 → 拒派 */
+if(!w.ins)return'⚠️未傳保險';if(!w.exp)return'⚠️保險日期待確認';if(!w.expOk)return'⛔保險已過期 '+w.exp.replace(/-/g,'/');return'✅保險至 '+w.exp.replace(/-/g,'/')+(w.both?'':'（部分）')}
 function drvOptions(f){const mode=($('drvMode')&&$('drvMode').value)||'mc';if(!DRV.length)return'<option value="">（載入司機名單中…）</option>';
   zodSync();const av=o.avoidZ||[];const ar=($('drvArea')&&$('drvArea').value)||'',arL=DRV_AREA_()[ar]||[];const fm=upId(f)||f.m,dq=nz($('drvQ')&&$('drvQ').value),dqd=dq.replace(/\D/g,'');let L=dq?DRV.filter(d=>nz(d.name).includes(dq)||nz(d.plate).includes(dq)||(dqd.length>=3&&String(d.phone||'').replace(/\D/g,'').includes(dqd))):DRV.filter(d=>(!ar||arL.some(n=>String(d.city||'').replace(/臺/g,'台').includes(n)))&&(mode==='all'||drvModelOk(d,fm)&&(mode==='m'||drvColorOk(d,f.color)))&&!(av.length&&av.includes(zodOf(d))));
   L=L.sort((a,b)=>(a.src==='司機總表'?0:1)-(b.src==='司機總表'?0:1)||a.name.localeCompare(b.name,'zh-Hant'));
   const busy=new Set();if(o.date)Object.values(DB.orders).forEach(x=>{if(x.id!==o.id&&!x.sample&&!x.lost&&x.date===o.date)(x.fleet||[]).forEach(z=>{if(z.driver)busy.add(String(z.driver).trim())})});
-  const lab=d=>(busy.has(d.name)?'⚠️當天已排 ':'')+[d.name,d.rv&&d.rv.n?'⭐'+(d.rv.score>0?'+':'')+d.rv.score:'',zodOf(d)?'屬'+zodOf(d):'',d.color,d.model||d.brand,d.plate,d.status,wcTag(d)].filter(Boolean).join('｜');
+  const lab=d=>(busy.has(d.name)?'⚠️當天已排 ':'')+[d.name+(d.lineName&&String(d.lineName).trim()!==String(d.name).trim()?'('+String(d.lineName).trim()+')':''),d.rv&&d.rv.n?'⭐'+(d.rv.score>0?'+':'')+d.rv.score:'',zodOf(d)?'屬'+zodOf(d):'',d.color,d.model||d.brand,d.plate,d.status,wcTag(d)].filter(Boolean).join('｜');
   return `<option value="">${dq?(L.length?`▼ 搜尋「${esc($('drvQ').value.trim())}」：${L.length} 位`:`找不到「${esc($('drvQ').value.trim())}」，請改關鍵字`):`▼ 選司機（${L.length} 位）`}</option>`+(String(f.driver||'').trim()?`<option value="__clear">✕ 移除目前司機（${esc(f.driver)}）</option>`:'')+L.map(d=>`<option value="${esc(d.name+'|'+d.plate)}">${esc(lab(d))}${d.src==='司機招募'?'（招募）':d.src==='禮車助手'?'（禮車助手）':''}</option>`).join('')}
 async function loadDrivers(force){const st=$('drvSt');if(!S.driveUrl||!S.driveKey)return;let ts=0;try{ts=+localStorage.getItem('nwcw_drivers_ts')||0}catch(_){}
   if(!force&&DRV.length&&Date.now()-ts<18e5)return;if(st)st.textContent='讀取司機名單…';
@@ -4433,11 +4626,11 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.hasAttribute||
 /* 2026-10-20 同業司機派車單：同業原始派單 → 最上面加「★匯回 $X」（尾款－司機酬勞合計），每台車那行加「實拿$酬勞」；其他照同業原文 */
 /* 2026-10-25 Nicole：同業單派車單最下面加司機聯絡資訊（司機、手機、緊急聯絡人電話、車牌、車型、座位），當天找不到人可互相聯絡；機器人半形符號 */
 /* 2026-12-09 Nicole：司機資訊車位名稱 2 台＝前導車、主禮車；3 台＝前導車、主禮車、伴娘車；4 台以上第 3 台起寫第三台、第四台… */
-function ptRoleName(x,f){const all=(x.fleet||[]).filter(Boolean),n=all.length,ci=all.indexOf(f)+1,r=String(f.role||'').trim();return n>3&&ci>=3&&r==='伴娘車'&&!(typeof ptAccomp==='function'&&ptAccomp(x))?`第${ZHN[ci]||ci}台`:r}
+function ptRoleName(x,f){const all=(x.fleet||[]).filter(Boolean),n=all.length,ci=all.indexOf(f)+1,r=String(f.role||'').trim();return n>3&&ci>=3&&r==='伴娘車'&&!ptAccomp(x)?`第${ZHN[ci]||ci}台`:r}
 function ptDrvContacts(x){const fl=(x.fleet||[]).filter(f=>f&&String(f.driver||'').trim());if(!fl.length)return '';
   /* 2026-11-19 Nicole：有親友車時照車序列出：第 1 車前導車 親友車、第 2 車主禮車 親友車，我們的車從第 3 台開始排 */
   const hasFr=frList(x).length>0,seq=hasFr?fleetWithFriends(x):null,ord=hasFr?seq:fl,ld=fl.find(f=>f.lead);   /* 2026-11-19 Nicole：同業司機資訊一律照車序、每台標車位（前導車、主禮車…），負責人寫在最上面 */
-  return '\n\n司機資訊\n'+(ld?'負責人['+String(ld.driver).trim()+']\n\n':'')+ord.map((f,i)=>{if(hasFr&&f.friend)return '第 '+(i+1)+' 車 '+(f.role||'')+': 親友車';if(hasFr&&!String(f.driver||'').trim())return '';const hd=hasFr?'第 '+(i+1)+' 車 '+(f.role||''):ptRoleName(x,f);const d=drvOf(f)||{},nm=String(f.driver).trim();const ph=fixTel(f.phone||d.phone||''),em=fixTel(d.emPhone)||(/^0\d{8,9}$/.test(fixTel(f.emg))?fixTel(f.emg):(String(f.emg||'').trim()));const seats=f.seats||(S.seats||{})[f.m]||'';return [hd,'司機: '+nm,ph?'手機: '+ph:'',em?'緊急聯絡人電話: '+em:'',f.plate?'車牌: '+f.plate:'',(MNAME[f.m]||f.m)?'車型: '+(MNAME[f.m]||f.m):'',seats?'座位(含司機): '+String(seats).replace(/人座?$/,'')+'人':''].filter(Boolean).join('\n')}).filter(Boolean).reduce((acc,t)=>acc?acc+(/: 親友車$/.test(t)&&/: 親友車$/.test(acc)?'\n':'\n\n')+t:t,'')+'\n\n有任何狀況請先聯絡 Nicole Tai: 0911720423'}
+  return '\n\n司機資訊\n'+(ld?'負責人['+String(ld.driver).trim()+']\n\n':'')+ord.map((f,i)=>{if(hasFr&&f.friend)return '第 '+(i+1)+' 車 '+(f.role||'')+': '+frLabel(f);if(hasFr&&!String(f.driver||'').trim())return '';const hd=hasFr?'第 '+(i+1)+' 車 '+(f.role||''):ptRoleName(x,f);const d=drvOf(f)||{},nm=String(f.driver).trim();const ph=fixTel(f.phone||d.phone||''),em=fixTel(d.emPhone)||(/^0\d{8,9}$/.test(fixTel(f.emg))?fixTel(f.emg):(String(f.emg||'').trim()));const seats=f.seats||(S.seats||{})[f.m]||'';return [hd,'司機: '+nm,ph?'手機: '+ph:'',em?'緊急聯絡人電話: '+em:'',f.plate?'車牌: '+f.plate:'',(MNAME[f.m]||f.m)?'車型: '+(MNAME[f.m]||f.m):'',seats?'座位(含司機): '+String(seats).replace(/人座?$/,'')+'人':''].filter(Boolean).join('\n')}).filter(Boolean).reduce((acc,t)=>acc?acc+(/: 親友車$/.test(t)&&/: 親友車$/.test(acc)?'\n':'\n\n')+t:t,'')+'\n\n有任何狀況請先聯絡 Nicole Tai: 0911720423'}
 function ptDrvGen(x){return ptDrvGen0(x)+ptDrvContacts(x)}
 function ptAddC(t,x){t=String(t||'');{const m=t.match(/\n+司機(聯絡)?資訊\n[\s\S]*?有任何狀況請先聯絡[^\n]*/);if(m){const c=ptDrvContacts(x);return c?t.slice(0,m.index)+c+t.slice(m.index+m[0].length):t}}   /* 2026-12-09 Nicole：手動改過的派車單，司機資訊區塊也照目前車隊重新產生（車位名稱、司機） */
   return /\n司機(聯絡)?資訊\n/.test(t)?t:t.replace(/\s+$/,'')+ptDrvContacts(x)}
@@ -4511,20 +4704,24 @@ const BF_AREA={'北部':['基隆','台北','新北','桃園','新竹','宜蘭'],
 function bfCity(x){return [x.cityA,x.cityB,countyOf(x.c.meet),countyOf(x.c.wed)].filter(Boolean).map(c=>String(c).replace(/臺/g,'台'))}
 function bfRegion(x){const cs=bfCity(x);for(const k in BF_AREA)if(cs.some(c=>BF_AREA[k].some(n=>c.indexOf(n)===0)))return k;return''}
 const bfCol=c=>String(c||'').trim().replace(/色$/,'')||'未指定';
+/* 2026-12-03 Nicole：沒有成交（詢價、開單未付款）的單不要放進多張單找司機 */
+function bfDeal(x){if(!x||x.sample||x.lost)return false;const st=stageOf(x);return st!=='inq'&&st!=='unpaid'}
 function bfFleet(x){const m=$('bfModel').value,cl=$('bfColor').value,op=$('bfOpen').checked;return (x.fleet||[]).filter(f=>(!m||f.m===m)&&(!cl||bfCol(f.color)===cl)&&(!op||!String(f.driver||'').trim()))}
-function bfOrders(){const d=$('bfDate').value,a=$('bfArea').value;return Object.values(DB.orders).filter(x=>!x.sample&&!x.lost&&x.date===d&&(!a||bfRegion(x)===a)&&bfFleet(x).length).sort((p,q)=>(p.c.start||'').localeCompare(q.c.start||''))}
+function bfOrders(){const d=$('bfDate').value,a=$('bfArea').value;return Object.values(DB.orders).filter(x=>bfDeal(x)&&x.date===d&&(!a||bfRegion(x)===a)&&bfFleet(x).length).sort((p,q)=>(p.c.start||'').localeCompare(q.c.start||''))}
 const bfSel=new Set();let bfKey='';
-function renderBatchFind(){const used=new Set();Object.values(DB.orders).forEach(x=>{if(x.date===$('bfDate').value)(x.fleet||[]).forEach(f=>used.add(f.m))});
+function renderBatchFind(){const used=new Set();Object.values(DB.orders).forEach(x=>{if(x.date===$('bfDate').value&&bfDeal(x))(x.fleet||[]).forEach(f=>used.add(f.m))});
   const mv=$('bfModel').value;$('bfModel').innerHTML='<option value="">全部車款</option>'+MODELS.filter(m=>used.has(m)).map(m=>`<option value="${m}">${esc(MNAME[m])}</option>`).join('');$('bfModel').value=used.has(mv)?mv:'';
-  {const cs=new Set();Object.values(DB.orders).forEach(x=>{if(x.date===$('bfDate').value&&!x.sample&&!x.lost)(x.fleet||[]).forEach(f=>{if(!$('bfModel').value||f.m===$('bfModel').value)cs.add(bfCol(f.color))})});const cv=$('bfColor').value;$('bfColor').innerHTML='<option value="">全部顏色</option>'+[...cs].sort().map(c=>`<option value="${esc(c)}">${esc(c==='未指定'?c:c+'色')}</option>`).join('');$('bfColor').value=cs.has(cv)?cv:''}
+  if($('bfModelSeg')){const cur=$('bfModel').value;$('bfModelSeg').innerHTML=[['','全部'],...MODELS.filter(m=>used.has(m)).map(m=>[m,MNAME[m]])].map(([v,t])=>`<button type="button" data-bfm="${v}" aria-pressed="${cur===v}">${esc(t)}</button>`).join('')}
+  {const cs=new Set();Object.values(DB.orders).forEach(x=>{if(x.date===$('bfDate').value&&bfDeal(x))(x.fleet||[]).forEach(f=>{if(!$('bfModel').value||f.m===$('bfModel').value)cs.add(bfCol(f.color))})});const cv=$('bfColor').value;$('bfColor').innerHTML='<option value="">全部顏色</option>'+[...cs].sort().map(c=>`<option value="${esc(c)}">${esc(c==='未指定'?c:c+'色')}</option>`).join('');$('bfColor').value=cs.has(cv)?cv:''}
   const L=bfOrders(),key=[$('bfDate').value,$('bfArea').value,$('bfModel').value,$('bfColor').value,$('bfOpen').checked].join('|');if(key!==bfKey){bfKey=key;bfSel.clear();L.forEach(x=>bfSel.add(x.id))}
-  $('bfList').innerHTML=L.length?L.map(x=>{const F=bfFleet(x),cnt={};F.forEach(f=>{const k=`${f.color||''}${MNAME[f.m]}`;cnt[k]=(cnt[k]||0)+1});return `<label class="todo-row" style="cursor:pointer"><input type="checkbox" data-bf="${esc(x.id)}" ${bfSel.has(x.id)?'checked':''} style="width:auto;margin-right:8px"><div class="m" style="flex:1"><div><b>${esc(orderNo(x))}</b> <span class="chip">${esc(findCode(x))}</span> ${esc(x.c.groom||x.c.chatName||'')}${x.partner?'　【同業 '+esc(x.partner.co||'')+'】':''}</div><div class="sub">${esc(x.c.start||'--:--')}～${esc(x.c.end||'--:--')}｜${esc(bfCity(x).filter((c,i,a)=>a.indexOf(c)===i).join('→')||'地區未填')}｜要找：${esc(Object.entries(cnt).map(([k,n])=>k+'×'+n).join('、'))}</div></div></label>`}).join(''):($('bfDate').value?'<div class="hint">這天沒有符合條件、還要找司機的車</div>':'<div class="hint">請先選日期</div>');
+  $('bfList').innerHTML=L.length?L.map(x=>{const F=bfFleet(x),cnt={};F.forEach(f=>{const k=`${f.color||''}${MNAME[f.m]}`;cnt[k]=(cnt[k]||0)+1});return `<label class="todo-row" style="cursor:pointer"><input type="checkbox" data-bf="${esc(x.id)}" ${bfSel.has(x.id)?'checked':''} style="width:auto;margin-right:8px"><div class="m" style="flex:1"><div><b>${esc(orderNo(x))}</b> <span class="chip">${esc(findCode(x))}</span> ${esc(x.c.groom||x.c.chatName||'')}${x.partner?'　【同業 '+esc(x.partner.co||'')+'】':''}</div><div class="sub">${esc(x.c.start||'--:--')}～${esc(x.c.end||'--:--')}｜${esc(bfCity(x).filter((c,i,a)=>a.indexOf(c)===i).join('→')||'地區未填')}｜要找：${esc(Object.entries(cnt).map(([k,n])=>k+'×'+n).join('、'))}</div></div></label>`}).join(''):($('bfDate').value?'<div class="hint">這天沒有已成交、符合條件、還要找司機的車</div>':'<div class="hint">請先選日期</div>');
   const pick=L.filter(x=>bfSel.has(x.id));const sv=o,CN='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';let parts=[];
   try{parts=pick.map((x,i)=>{const cp=Object.assign({},x,{fleet:bfFleet(x),findM:'',findMain:false});o=cp;return `${CN[i]||(i+1)+'.'} ${findText(cp).replace(/\n*請問能支援嗎？$/,'')}`})}finally{o=sv}
   const p=dparts($('bfDate').value),cl=$('bfColor').value,mname=(cl&&cl!=='未指定'?cl+'色 ':'')+($('bfModel').value?MNAME[$('bfModel').value]:'');
   $('bfOut').textContent=parts.length?[`【${p?p.m+'/'+p.d:''}${$('bfArea').value?' '+$('bfArea').value:''}${mname?' '+mname:''} 找司機】共 ${parts.length} 場`,'',parts.join('\n\n———————\n\n'),'','請問能支援嗎？'].join('\n'):''}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#btnBatchFind,#btnBfClose');if(!b)return;if(b.id==='btnBfClose'){$('bfModal').hidden=true;return}
   if(!$('bfDate').value)$('bfDate').value=o.date||new Date(Date.now()+8*36e5).toISOString().slice(0,10);$('bfModal').hidden=false;bfKey='';renderBatchFind()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bfm]');if(!b)return;$('bfModel').value=b.dataset.bfm;renderBatchFind()});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#bfAll,#bfNone');if(!b)return;if(b.id==='bfAll')bfOrders().forEach(x=>bfSel.add(x.id));else bfSel.clear();renderBatchFind()});
 document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.dataset&&t.dataset.bf){t.checked?bfSel.add(t.dataset.bf):bfSel.delete(t.dataset.bf);renderBatchFind();return}if(['bfDate','bfArea','bfModel','bfColor','bfOpen'].includes(t.id))renderBatchFind()});
 /* 生肖篩選（每張訂單各自記住要避開的生肖） */
@@ -4573,7 +4770,33 @@ renderPriceSettings();loadOrder();
 let startTab='quote';try{startTab=sessionStorage.getItem('nwcw_tab')||'quote'}catch(_){}
 showTab(startTab);setTimeout(markTabs,300);
 {const m=location.hash.match(/setup=([^&]+)/);if(m){try{const v=JSON.parse(decodeURIComponent(m[1]));if(v.u&&v.k){S.driveUrl=v.u;S.driveKey=v.k;store('nwcw_settings',S);renderPriceSettings();toast('已設定同步，正在下載訂單…')}}catch(_){}history.replaceState(null,'',location.pathname)}}
-openFromHash();syncReady=true;doSync();
+openFromHash();syncReady=true;doSync();setTimeout(()=>{ibAutoOk=true;try{ibAutoMeta()}catch(_){}try{let n=0;Object.values(DB.orders).forEach(x=>{if(autoSrc(x)){x.updated=Date.now();n++}});if(n){store('nwcw_orders',DB);pushSync();try{renderSrcStats&&renderSrcStats()}catch(_){}}}catch(_){}},25000);
+/* 2026-12-06 Nicole：TimeTree「好好禮車」行事曆有、系統沒有的單（私人 LINE、婚顧、同業直接記在 TimeTree 的）→ 自動建成草稿訂單，標「TimeTree 匯入｜待補資料」。
+   2768 分頁的小程式把未來的 TimeTree 單送到機器人；這裡認領後比對（同日期＋名字／訂單編號），系統沒有才建，建過的不會再建（刪掉也不會回來） */
+const TT_STOP=/^(禮車|婚顧|喜宴|文定|午宴|晚宴|迎娶|黑色|白色|台北|新北|桃園|新竹|苗栗|台中|彰化|南投|雲林|嘉義|台南|高雄|屏東|宜蘭|花蓮|台東|基隆|line|fb|ig)$/i;
+function ttToks(t){const s=String(t||'');const a=(s.match(/[一-鿿]{2,8}/g)||[]).concat(s.match(/[A-Za-z]{3,}/g)||[]);return [...new Set(a)].filter(k=>!TT_STOP.test(k))}
+function ttHas(e){const os=Object.values(DB.orders).filter(x=>!x.sample);if(os.some(x=>x.ttId===e.id))return true;
+  const no=String(e.n||'').match(/\d{8}[A-Z]{2,6}\d{2}|\d{10}/g)||[];if(no.length&&os.some(x=>{try{return no.includes(orderNo(x))}catch(_){return false}}))return true;
+  const same=os.filter(x=>x.date===e.d&&!x.ttId);if(!same.length)return false;const tk=ttToks(e.t);if(!tk.length)return true;
+  return same.some(x=>{const c=x.c||{};const s=JSON.stringify([c.chatName,c.groom,c.bride,c.contact,c.contact2,x.src,x.note]);return tk.some(k=>s.includes(k))})}
+function ttCars(s){const N={'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8};const t=String(s||'').replace(/\s+/g,'');
+  const g=re=>{const m=t.match(re);if(!m)return 0;const n=m[1]||m[2];return n?(+n||N[n]||1):1};
+  return {X:g(/(?:model|M)X(?:[*x×](\d))?(?:([一二兩三四五六七八])台)?/i),'3':g(/(?:model|M)3(?:[*x×](\d))?(?:([一二兩三四五六七八])台)?/i)}}
+let ttBusy=0;
+async function ttImport(){if(ttBusy||!syncReady||!S.driveUrl||!S.driveKey||syncBusy||!window.__syncOkAt)return;ttBusy=1;
+  try{const r=await fetch(S.driveUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:S.driveKey,action:'ttWedClaim'})});const j=await r.json();
+    if(!j||!j.ok||!(j.items||[]).length)return;
+    const today=new Date(Date.now()+8*36e5).toISOString().slice(0,10),made=[];
+    j.items.filter(e=>e&&e.d>=today).sort((a,b)=>a.d<b.d?-1:1).forEach(e=>{if(ttHas(e))return;
+      const x=newOrder(),t=String(e.t||''),n=String(e.n||''),v=/幸福故事館/.test(t+n),peer=/嫁給我|同業/.test(t),k=ttCars(t+' '+n.slice(0,400));
+      Object.assign(x,{date:e.d,ttId:e.id,ttImp:Date.now(),orderedAt:Date.now(),note:'[TimeTree 匯入｜待補資料] '+t+(n?'\n'+n:'')});
+      if(k.X||k['3']){x.cars.X=k.X;x.cars['3']=k['3']}
+      x.c.chatName=t;x.c.channel=peer?'同業':(v?'LINE':'私人LINE');
+      if(v)Object.assign(x.src,{vendor:'幸福故事館',from:'婚顧／廠商介紹',mode:'代訂'});else if(peer)x.src.from='同業';
+      DB.orders[x.id]=x;made.push(e.d.slice(5).replace('-','/')+' '+t)});
+    if(made.length){store('nwcw_orders',DB);pushSync();try{renderAll()}catch(_){}toast('已從 TimeTree 匯入 '+made.length+' 張單（待補資料）：'+made.join('、'))}
+  }catch(e){console.warn('ttImport',e)}finally{ttBusy=0}}
+setTimeout(ttImport,45000);setInterval(ttImport,10*60e3);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')doSync()});
 setInterval(()=>{if(document.visibilityState==='visible')doSync()},60000);
 loadInbox();loadSigned();setInterval(()=>{if(document.visibilityState==='visible'){loadInbox();loadSigned()}},60000);
@@ -4613,7 +4836,7 @@ function busDispText(x){const p=dparts(x.date),wd=p?'日一二三四五六'[new 
 function busFormAuto(x,fd){let f=fd.f||{};const fills=[],diffs=[],emp=v=>!String(v==null?'':v).trim();
   if(!emp(f.role)){if(emp(x.busCName)){x.busCName=String(f.role).trim();fills.push('當天聯絡人')}else if(String(x.busCName).trim()!==String(f.role).trim())diffs.push(`當天聯絡人：原本「${x.busCName}」／客人填「${f.role}」`)}
   if(!emp(f.phone)){if(emp(x.busCPhone)){x.busCPhone=String(f.phone).trim();fills.push('聯絡人電話')}else if(String(x.busCPhone).replace(/\D/g,'')!==String(f.phone).replace(/\D/g,''))diffs.push(`聯絡人電話：原本「${x.busCPhone}」／客人填「${f.phone}」`)}
-  let st=[];try{st=JSON.parse(f.busJ||'[]')}catch(_){}st=(Array.isArray(st)?st:[]).map(r=>Object.assign({t:normTime(String(r.t||''))||String(r.t||''),from:String(r.from||'').trim(),via:String(r.via||'').trim(),to:String(r.to||'').trim()},isShut(x)?{rt:normTime(String(r.rt||''))||String(r.rt||''),rfrom:String(r.rfrom||'').trim(),rto:String(r.rto||'').trim(),noRet:r.noRet?'1':''}:{})).filter(r=>r.t||r.from||r.to);   /* 2026-11-12 婚宴接送：保留回程 */
+  let st=[];try{st=JSON.parse(f.busJ||'[]')}catch(_){}st=(Array.isArray(st)?st:[]).map(r=>Object.assign({t:normTime(String(r.t||''))||String(r.t||''),from:String(r.from||'').trim(),via:String(r.via||'').trim(),to:String(r.to||'').trim()},isShut(x)?{rt:normTime(String(r.rt||''))||String(r.rt||''),rfrom:String(r.rfrom||'').trim(),rto:String(r.rto||'').trim(),noRet:r.noRet?'1':'',cN1:String(r.cN1||'').trim(),cP1:String(r.cP1||'').trim(),cX1:String(r.cX1||'').trim(),rSame:r.rSame===false?'':'1',cN2:String(r.cN2||'').trim(),cP2:String(r.cP2||'').trim(),cX2:String(r.cX2||'').trim(),cM:String(r.cM||'').trim()}:{})).filter(r=>r.t||r.from||r.to);   /* 2026-11-12 婚宴接送：保留回程 */
   if(st.length){const cur=busStopLines(x).join('\n'),nw=busStopLines({busStops:st}).join('\n');if(cur!==nw){if(cur)diffs.push('行程已改成客人填的版本（原本：'+cur.replace(/\n/g,'；')+'）');x.busStops=st;fills.push('行程')}}
   if(isShut(x)&&!emp(f.note)){const NL=String(f.note).split('\n'),cl=NL.filter(t=>/^其他聯絡人[：:]/.test(t.trim())).map(t=>t.trim().replace(/^其他聯絡人[：:]\s*/,''));if(cl.length){const cur=String(x.busContacts||'').trim(),add=cl.filter(c=>cur.indexOf(c)<0);if(add.length){x.busContacts=(cur?cur+'\n':'')+add.join('\n');fills.push('其他聯絡人')}f=Object.assign({},f,{note:NL.filter(t=>!/^其他聯絡人[：:]/.test(t.trim())).join('\n')})}}   /* 2026-11-12 貴賓接送：婚顧等其他聯絡人另外存 */
   if(!emp(f.note)){const nt=String(f.note).trim();if(String(x.busRoute||'').indexOf(nt)<0){x.busRoute=(String(x.busRoute||'').trim()?String(x.busRoute).trim()+'\n':'')+nt;fills.push('行程補充說明')}}
@@ -4782,7 +5005,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest||!o)ret
 (function(){try{
   if(window.__nwcTabbar)return;window.__nwcTabbar=1;
   var sa=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
-  var B='/nice-hub/',W='/nice-wedding-procession/',A='/nice-wedding-car/';
+  var B='/nice-hub/test/',W='/nice-wedding-procession/test/',A='/nice-wedding-car/test/';
   var p=location.pathname,q=location.search;
   var cur=/\/nice-hub\/cards\.html/.test(p)?'drv':p.indexOf(W)===0?(/[?&]ib=1/.test(q)?'msg':'wed'):p.indexOf(A)===0?'air':'home';
   var ic={
@@ -4792,7 +5015,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest||!o)ret
     drv:'<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c.8-3.9 3.8-6 7.5-6s6.7 2.1 7.5 6"/>',
     msg:'<path d="M20.5 12c0 4.1-3.8 7.4-8.5 7.4-1.2 0-2.3-.2-3.3-.6L4 20l1.3-3.6A6.9 6.9 0 0 1 3.5 12c0-4.1 3.8-7.4 8.5-7.4s8.5 3.3 8.5 7.4Z"/>'
   };
-  var T=[['home','首頁',B],['air','機場',A],['wed','禮車',W],['drv','司機',B+'cards.html?t=wed&from=hub'],['msg','訊息',W+'?ib=1']];
+  var T=[['home','首頁',B],['air','機場',A],['wed','禮車',W],['drv','司機','/nice-hub/cards.html?t=wed&from=hub'],['msg','訊息',W+'?ib=1']];
   var cnt={};try{var c=JSON.parse(localStorage.getItem('nwc_hub_today')||'null');if(c&&c.data){cnt.msg=(c.data.inbox&&c.data.inbox.pending)||0;cnt.home=c.data.todoN||0}}catch(e){}
   var css='.nwc-tb{display:none}'+
     '.nwc-tb{position:fixed;left:0;right:0;bottom:0;z-index:150;background:rgba(255,253,250,.97);border-top:1px solid #E8DBCB;padding:8px 6px max(12px,env(safe-area-inset-bottom,0px));box-shadow:0 -2px 12px rgba(60,40,20,.08);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}'+
