@@ -4474,7 +4474,7 @@ const LSNST={};
 function lsnAuto(x){if(!x||x.lsnSentAt||x.headOnly||lgHasHead(x))return;   /* 2026-12-10 nTai：有車頭的群組走簡化流程，不發禮車教案 */lgCall({op:'lesson',keys:lgKeys(x)}).then(j=>{x.lsnSentAt=Date.now();save();LSNST[x.id]=Object.assign(j,{t:Date.now()});toast(j.queued?'現在是司機休息時間，禮車教案會在 09:00 發到「'+(j.name||'群組')+'」':'已在「'+(j.name||'群組')+'」發禮車教案');renderLsn()}).catch(e=>{LSNST[x.id]={err:e.message,t:Date.now()};toast('禮車教案沒發出去：'+e.message);renderLsn()})}
 function lsnLoad(x,force){if(!x||!x.pubAt)return;const c=LSNST[x.id];if(!force&&c&&(c.busy||Date.now()-c.t<60000))return;LSNST[x.id]=Object.assign(c||{},{busy:1,t:Date.now()});lgCall({op:'lessonSt',keys:lgKeys(x)}).then(j=>{LSNST[x.id]=Object.assign(j,{t:Date.now()});renderLsn()}).catch(e=>{LSNST[x.id]={err:e.message,t:Date.now()};renderLsn()})}
 function renderLsn(){if(!o)return;const bx=document.querySelectorAll('.lsnBox');if(!bx.length)return;let h='';
-  if(o.headOnly)h='<div class="hint" style="margin:0">📘 此群組只有車頭，不發禮車教案。</div>';else if(lgHasHead(o))h='<div class="hint" style="margin:0">📘 此群組有車頭，不發禮車教案。</div>';
+  if(o.headOnly)h='<div class="hint" style="margin:0">📘 此群組只有車頭，不發禮車教案。</div>';else if(lgHasHead(o))h='<div class="hint" style="margin:0">📘 此群組有車頭：發派車單時一起發文字教案，不追蹤已讀。</div>';
   else if(!o.pubAt)h='<div class="hint" style="margin:0">📘 勾選「已發送派車單」或客人確認後系統發派車單時，會接著把禮車教案發到司機群組，並追蹤每位司機本週都讀過。</div>';
   else{const st=LSNST[o.id];if(!st||(st.busy&&!('sent' in st)&&!st.err)){h='<div class="hint" style="margin:0">📘 讀取教案閱讀狀況中…</div>';lsnLoad(o)}
     else if(st.err)h=`<div class="hint" style="margin:0;color:var(--warn)">📘 教案：${esc(st.err)}</div><div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" data-lsn="send">發教案到群組</button><button class="btn sm" data-lsn="re">重新整理</button></div>`;
@@ -4488,10 +4488,10 @@ function renderLsn(){if(!o)return;const bx=document.querySelectorAll('.lsnBox');
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('#btnLgPub');if(!b||!o)return;const x=o;
   /* 2026-11-03 Nicole：行前確認還沒填完不能發派車單；要強制發得再確認一次 */
   if(!x.cfDoneAt&&!confirm('客人還沒填行前確認，派車單先不要發。\n\n（要傳綁定車卡請按上方「傳綁定車卡」）\n\n確定要強制先發派車單到司機群組？'))return;
-  if(!confirm(x.pubAt?'這張派車單已經發佈過了，確定要再發一次到司機群組？':'【發派車單】禮車助手會把派車單'+(x.headOnly||lgHasHead(x)?'':'和禮車教案')+'發到這趟的司機群組（不是綁定車卡提醒）。確定發送？'))return;
+  if(!confirm(x.pubAt?'這張派車單已經發佈過了，確定要再發一次到司機群組？':'【發派車單】禮車助手會把派車單'+(x.headOnly?'':lgHasHead(x)?'和文字教案':'和禮車教案')+'發到這趟的司機群組（不是綁定車卡提醒）。確定發送？'))return;
   if(new Date().getHours()<9&&!confirm('現在是司機休息時間（00:00–09:00），確定現在就發到司機群組？'))return;   /* 2026-10-20 Nicole：00:00–09:00 先問 */
   b.disabled=true;const tx=b.textContent;b.textContent='傳送中…';
-  try{const t=await lgMsgReady();const j=await lgCall({op:'pub',keys:lgKeys(x),no:orderNo(x),text:t,ho:x.headOnly||lgHasHead(x)?1:0,lead:((lead(x)||{}).driver||'')});x.pubAt=Date.now();if(j.lesson&&!x.lsnSentAt)x.lsnSentAt=Date.now();if(o&&o.id===x.id){save()}else{x.updated=Date.now();DB.orders[x.id]=x;store('nwcw_orders',DB);pushSync()}
+  try{const t=await lgMsgReady();const j=await lgCall({op:'pub',keys:lgKeys(x),no:orderNo(x),text:t,ho:x.headOnly||lgHasHead(x)?1:0,hd:!x.headOnly&&lgHasHead(x)?1:0,lead:((lead(x)||{}).driver||'')});x.pubAt=Date.now();if(j.lesson&&!x.lsnSentAt)x.lsnSentAt=Date.now();if(o&&o.id===x.id){save()}else{x.updated=Date.now();DB.orders[x.id]=x;store('nwcw_orders',DB);pushSync()}
     try{renderPub()}catch(_){}try{renderLsn()}catch(_){}toast('已發到群組「'+(j.name||'')+'」'+(j.lesson?'（含禮車教案）':''))}
   catch(er){toast('沒發出去：'+(er&&er.message||er))}finally{b.disabled=false;b.textContent=tx}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lsn]');if(!b||!o)return;const k=b.dataset.lsn,x=o;
