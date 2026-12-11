@@ -1320,7 +1320,8 @@ function ptMerge(x){const c=x&&x.c;if(!c||!c.o1||!c.wed||c.o2)return false;const
 function ptTyping(){const a=document.activeElement;return !!(a&&a.dataset&&/^c\.(wed|o1)$/.test(a.dataset.b||''))}
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!/^c\.(wed|o1)$/.test(t.dataset.b||'')||!o)return;setTimeout(()=>{try{if(ptMerge(o)){save();fillInputs();renderAll();try{renderFlow()}catch(_){}toast('餐廳地址跟女方家一樣，已合併成「'+(o.c.wedL||'女方家')+'」，路線不用再選餐廳')}}catch(_){}},0)});
 /* 2026-10-20 Nicole：第 5 頁地點／流程改完按「儲存」才寫進系統（之前只是草稿，可以取消） */
-let FDRAFT=null;var BASES={};   /* 2026-10-20 每張單最後一次跟伺服器一致的內容（衝突時用來合併） */
+let FDRAFT=null;var SYNCH={},SYNCFULL=0;const syncHash=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16)};   /* 2026-12-11 每張單伺服器版本的雜湊 (跟 GAS syncHash_ 同算法) */
+var BASES={};   /* 2026-10-20 每張單最後一次跟伺服器一致的內容（衝突時用來合併） */
 function fdBegin(){if(!o)return;if(FDRAFT&&FDRAFT.id!==o.id)fdCommit(true);if(FDRAFT)return;FDRAFT={id:o.id,bak:clone({c:o.c,path:o.path,flow:o.flow,locEditAt:o.locEditAt||0,fleet:o.fleet,friends:o.friends||[],friendsManual:!!o.friendsManual,avoidZ:o.avoidZ||[],eqOk:o.eqOk||null})};setTimeout(renderFdBar,0)}
 function fdCommit(quiet){if(!FDRAFT)return;const x=DB.orders[FDRAFT.id];FDRAFT=null;if(x){x.locEditAt=Date.now();x.updated=Date.now();DB.orders[x.id]=x;store('nwcw_orders',DB);pushSync();setTimeout(()=>drvPush(x).catch(e=>console.warn('drvPush',e)),3000)}if(!quiet)toast('已儲存，確認單和派車單已更新');try{renderAll();renderFlow()}catch(_){}renderFdBar()}
 function fdCancel(){if(!FDRAFT)return;const x=DB.orders[FDRAFT.id],b=FDRAFT.bak;FDRAFT=null;if(x){x.c=b.c;x.path=b.path;x.flow=b.flow;x.locEditAt=b.locEditAt;if(b.fleet){x.fleet=b.fleet;x.friends=b.friends;x.friendsManual=b.friendsManual;x.avoidZ=b.avoidZ;x.eqOk=b.eqOk}DB.orders[x.id]=x;if(o&&o.id===x.id)o=x;store('nwcw_orders',DB);pushSync()}toast('已取消修改');try{fillInputs();renderAll();renderFlow();renderFleet();renderFr();renderEq()}catch(_){}renderFdBar()}
@@ -1402,14 +1403,16 @@ function albumPicker(d0){let ov=document.getElementById('albumOv');if(ov)ov.remo
   $d.addEventListener('change',()=>{st.d=$d.value;st.k='all';draw()});draw()}
 function pushSync(){if(!syncReady)return;clearTimeout(syncTimer);syncTimer=setTimeout(doSync,1500)}
 async function doSync(){if(!S.driveUrl&&DEF_S.driveUrl)S.driveUrl=DEF_S.driveUrl;if(!S.driveUrl||!S.driveKey){syncStat('點我設定同步');return}if(syncBusy&&Date.now()-syncBusy<120000){syncAgain=true;return}syncBusy=Date.now();syncStat('同步中…');
-  try{const send={};Object.values(DB.orders).forEach(x=>{if(x.sample)return;let k=null;try{const r=calc(x),v=vendorOf(x);k={total:r.total,deposit:r.deposit,balance:r.balance,dsum:r.dsum,dok:r.dok,mon:r.mon,onsite:r.onsite,red:r.red,refAmt:r.refAmt,bill:r.bill,vendor:v?v.name:'',lux:carKind(x).lux,tesla:carKind(x).tesla}}catch(_){}send[x.id]=Object.assign({},x,{_no:orderNo(x),_trip:tripCode(x),_area:ptArea(x),_calc:k})});
+  try{const send={},J=v=>JSON.stringify(v===undefined?null:v),full=!SYNCFULL||Date.now()-SYNCFULL>1800000;   /* 2026-12-11 只傳有變動的單 (之前每分鐘整包 1.2MB); 每 30 分鐘仍整包傳一次 */
+    Object.values(DB.orders).forEach(x=>{if(x.sample)return;let k=null;try{const r=calc(x),v=vendorOf(x);k={total:r.total,deposit:r.deposit,balance:r.balance,dsum:r.dsum,dok:r.dok,mon:r.mon,onsite:r.onsite,red:r.red,refAmt:r.refAmt,bill:r.bill,vendor:v?v.name:'',lux:carKind(x).lux,tesla:carKind(x).tesla}}catch(_){}const y=Object.assign({},x,{_no:orderNo(x),_trip:tripCode(x),_area:ptArea(x),_calc:k}),b=BASES[x.id];if(full||!b||(+y.updated||0)!==(+b.updated||0)||J(y._calc)!==J(b._calc)||y._no!==b._no||y._trip!==b._trip||y._area!==b._area)send[x.id]=y});
+    const have={};Object.keys(SYNCH).forEach(id=>{if(DB.orders[id])have[id]=SYNCH[id]});   /* 伺服器只回傳內容跟這台不一樣的單 */
     const ac=new AbortController(),to=setTimeout(()=>ac.abort(),90000);
-    const res=await fetch(S.driveUrl,{signal:ac.signal,method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:S.driveKey,action:'sync',orders:send,deleted:DB.deleted||{},settings:S._ts?S:null})});
-    const j=await res.json();clearTimeout(to);if(!j.ok)throw new Error(j.error||'失敗');
+    const res=await fetch(S.driveUrl,{signal:ac.signal,method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:S.driveKey,action:'sync',orders:send,have:have,deleted:DB.deleted||{},settings:S._ts?S:null})});
+    const j=await res.json();clearTimeout(to);if(!j.ok)throw new Error(j.error||'失敗');if(full)SYNCFULL=Date.now();
     let cur=false;DB.deleted=Object.assign({},DB.deleted||{},j.deleted||{});
     const CF=new Set(j.conflicts||[]);   /* 2026-10-20 伺服器擋下舊版覆蓋 → 這台改載入最新版 */
     let mergedN=0,lostN=0;
-    Object.keys(j.orders||{}).forEach(id=>{const r=j.orders[id],l=DB.orders[id];
+    Object.keys(j.orders||{}).forEach(id=>{const r=j.orders[id],l=DB.orders[id];SYNCH[id]=syncHash(JSON.stringify(r));
       if(CF.has(id)&&l&&BASES[id]){   /* 2026-10-20 Nicole：別台（或系統）同時改過 → 合併：這台改過的欄位保留，其他用伺服器最新版，不再整張丟掉 */
         const b=BASES[id],m=migrate(clone(r)),J=v=>JSON.stringify(v===undefined?null:v);let kept=0;
         Object.keys(l).forEach(k=>{if(k==='updated'||k==='_base'||k==='c')return;if(J(l[k])!==J(b[k])){m[k]=clone(l[k]);kept++}});
