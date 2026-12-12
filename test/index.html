@@ -1988,6 +1988,13 @@ function xDrv(f,x){return xDrvList(f,x).reduce((s,e)=>s+num(e.d),0)}
 function xTag(f,x){return xDrvList(f,x).filter(e=>String(e.n||'').trim()).map(e=>'+'+(/接送/.test(String(e.n||''))?'接送':String(e.n).trim())).join('')}   /* 2026-11-20 Nicole：沒有名稱的加項（只用來加司機酬勞）不顯示「+加項」 */
 function plusX(v,f,x){return v==null?null:v+xDrv(f,x)}
 function payOf(f,x){x=x||o;return plusX(f.pay!==''&&f.pay!=null?num(f.pay):driverBasePay(f.m,x),f,x)}   /* 2026-11-04 Nicole：車隊手動填的司機車資＝司機總共拿的金額（已含加時），不再自動加加時 */
+/* 2026-12-12 nTai：有車頭的單，可以勾選哪些費用給車頭，列出給車頭的總金額（o.headPick；每台酬勞、每台的加項各一列） */
+function headItems(x){x=x||o;const out=[];(x.fleet||[]).forEach((f,i)=>{const v=payOf(f,x),xl=xDrvList(f,x);out.push({k:'f'+i,i,n:`${f.role||''}・${MNAME[f.m]||f.m||''} 酬勞${String(f.driver||'').trim()?'（'+String(f.driver).trim()+'）':''}`,a:v==null?null:v-xl.reduce((t,e)=>t+num(e.d),0)});xl.forEach((e,j)=>out.push({k:'x'+i+'_'+j,i,n:`${f.role||''} ${String(e.n||'加項').trim()}`,a:num(e.d)}))});return out}
+function headPicked(x){const P=(x&&x.headPick)||{};return lgHasHead(x)?headItems(x).filter(it=>P[it.k]&&it.a!=null):[]}
+function headSum(x){return headPicked(x).reduce((t,it)=>t+it.a,0)}
+function headCarAmt(x,i){return headPicked(x).filter(it=>it.i===i).reduce((t,it)=>t+it.a,0)}
+function headName(x){return String((x&&x.carHead)||'').trim()||'車頭'}
+function hdSplit(x,arr){let ht=0;const out=[];arr.forEach(([f,v],i)=>{if(v==null){out.push(`${f.driver||f.role} 未設定`);return}const h=Math.min(Math.max(headCarAmt(x,i),0),Math.max(v,0));ht+=h;if(v-h||!h)out.push(`${f.driver||f.role} ${money(v-h)}`)});if(ht)out.unshift(`車頭 ${headName(x)} ${money(ht)}`);return out.join('、')}   /* 2026-12-12 nTai：勾選給車頭的費用併給車頭，司機只列剩下的 */
 /* 2026-10-21 Nicole：已和客人確認加時 → 司機酬勞改成加時後時數（例：3HR＋1HR＝4HR 的酬勞） */
 function otHrs(x){const mn=+((x&&x.otOk)||{}).min||0;if(!mn)return 0;const u=+x.hours>0&&+x.hours<3?30:60;return Math.ceil(mn/u)*u/60}
 function drvHrs(x){return +x.hours===0?0:+x.hours+otHrs(x)}
@@ -2907,6 +2914,7 @@ function renderSum(){const r=calc(o);const rows=[];
     <div class="sub"><span>${o.bus?'車頭成本':'司機車資合計'}</span><span>${r.dok?money(r.dsum):'未設定'}</span></div>${o.bus&&r.dok?`<div class="sub"><span>毛利（合計−稅−車頭成本${r.refAmt?'−回金':''}）</span><span>${money(r.total-r.tax-r.dsum-r.refAmt)}</span></div>`:''}`;
   $('bundleChip').innerHTML=r.b?`<span class="chip ok">已套用 ${esc(r.b.name)}方案 ${money(r.b.price)}</span>`:(o.hours<3?`<span class="chip">${hrsLabel(o.hours)}不適用優惠方案</span>`:'')+r.miss.map(t=>`<span class="chip" style="color:var(--warn)">${esc(t)}</span>`).join('');
   {const cb=$('payTotCb');if(cb)cb.checked=!!o.payTotalOnly}{const cb2=$('drvNoEmgCb');if(cb2)cb2.checked=!!o.drvNoEmg}   /* 2026-11-11 Nicole：有些禮車只對車頭給總金額 */
+  if(lgHasHead(o)){const P=o.headPick||{},hs=headSum(o);$('payBox').innerHTML=`<div class="hint" style="margin:0 0 6px">有車頭：勾選要給車頭的費用</div>`+headItems(o).map(it=>`<div><label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer"><input type="checkbox" data-hpick="${it.k}" style="width:auto"${P[it.k]?' checked':''}>${esc(it.n)}</label><span>${it.a==null?'未設定':money(it.a)}</span></div>`).join('')+`<div class="tot"><span>合計</span><span>${r.dok?money(r.dsum):'—'}</span></div><div class="tot" style="color:#2F6B4F"><span>給車頭（${esc(headName(o))}）總金額</span><span>${money(hs)}</span></div>`}else
   $('payBox').innerHTML=o.fleet.map(f=>{const v=payOf(f),xl=xDrvList(f,o);return `<div><span>${esc(f.role)}・${MNAME[f.m]}${xl.length?`<small style="color:var(--muted)"> (含${xl.map(e=>` ${esc(String(e.n||'加項').trim())} ${money(num(e.d))}`).join('、')})</small>`:''}</span><span>${v==null?'未設定':money(v)}</span></div>`}).join('')+`<div class="tot"><span>合計</span><span>${r.dok?money(r.dsum):'—'}</span></div>`}
 function renderFleet(){try{renderFr()}catch(_){}try{setTimeout(renderEq,0)}catch(_){}$('fleetBody').innerHTML=o.fleet.map((f,i)=>{const dp=plusX(driverBasePay(f.m,o),f,o);return `<tr><td><b>${MNAME[f.m]}</b></td>
   <td><select data-fl="${i}.role" id="fl_r${i}" style="min-width:104px">${ROLES.map(r=>`<option${r===f.role?' selected':''}>${r}</option>`).join('')}</select></td>
@@ -3192,14 +3200,15 @@ function renderSrc(){const v=vendorOf(o),r=calc(o);
   $('srcChip').innerHTML=!v?'<span class="chip">直客</span>':isMonthly(o)?`<span class="chip" style="color:var(--warn)">${esc(v.name)}・月結</span>`:`<span class="chip ok">${esc(v.name)}${o.src.ref?' / '+esc(o.src.ref):''}・${o.bus&&!refRate(o)?'遊覽車無回金':'回金 '+refRate(o)+'%'}</span>`;
   $('srcHint').textContent=!v?'有婚顧或廠商推薦時填寫，TimeTree 標題會加上「x推薦人」。':isMonthly(o)?`月結廠商：訂金為 $0，下單訊息不會要求匯款，費用列入「回金・月結」分頁的月結請款。`:o.bus&&!refRate(o)?'遊覽車接駁沒有回金，回金・月結分頁不會列入。':(r.refCapTxt?`回金 ${money(r.refAmt)}（${r.refCapTxt}），每月在「回金・月結」分頁彙整。`:`回金 ${money(r.refAmt)}（方案費用 ${money(r.planFee)} × ${refRate(o)}%），每月在「回金・月結」分頁彙整。`);
   $('outRefRow').textContent=refRowText(o)}
-function settleInfo(x){const r=calc(x),ld=lead(x)||{},who=ld.driver||'負責人';
-  const ds=(x.fleet||[]).map(f=>{const v=plusX(f.pay!==''&&f.pay!=null?num(f.pay):driverBasePay(f.m,x),f,x);return `${f.driver||f.role} ${v==null?'未設定':money(v)}`}).join('、');
+function settleInfo(x){const s=settleInfo0(x),hs=headSum(x);if(hs&&s.act&&s.act.includes('車頭 '+headName(x)+' '))return s;if(hs&&s.act)s.act+=`；給車頭 ${headName(x)} 共 ${money(hs)}（勾選的費用）`;else if(hs)s.act=`給車頭 ${headName(x)} 共 ${money(hs)}（勾選的費用）`;return s}   /* 2026-12-12 nTai：列出給車頭的總金額 */
+function settleInfo0(x){const r=calc(x),ld=lead(x)||{},who=ld.driver||'負責人';
+  const ds=hdSplit(x,(x.fleet||[]).map(f=>{const v=plusX(f.pay!==''&&f.pay!=null?num(f.pay):driverBasePay(f.m,x),f,x);return [f,v]}));
   if(!r.dok)return{st:r.mon?'月結':'',act:'司機酬勞還沒設定'};
-  if(r.mon){const rp=x.red?num(S.red):0,dd=(x.fleet||[]).map(f=>{const v=plusX(f.pay!==''&&f.pay!=null?num(f.pay):driverBasePay(f.m,x),f,x);return `${f.driver||f.role} ${money(v-rp)}`}).join('、'),gap=r.dsum-r.onsite;
+  if(r.mon){const rp=x.red?num(S.red):0,dd=hdSplit(x,(x.fleet||[]).map(f=>{const v=plusX(f.pay!==''&&f.pay!=null?num(f.pay):driverBasePay(f.m,x),f,x);return [f,v-rp]})),gap=r.dsum-r.onsite;
     return{st:`月結・司機收紅包 ${money(r.red)}${r.cane?`＋甘蔗 ${money(r.cane)}`:''}`,act:gap>0?`公司匯差額給司機：${r.cane?'':dd+'（'}共 ${money(gap)}${r.cane?'':'）'}`:''}}
   if(x.partner){const k=ptCalc(x),co=x.partner.co||'同業';if(x.partner.prepaid)return{st:`同業單（${co}）客人已匯同業`,act:`公司匯酬勞給司機：${ds}（共 ${money(r.dsum)}）；${co} 應付我 ${money(k.owe)}${k.remit?`、我匯回 ${money(k.remit)}`:''}`};
     return{st:`同業單（${co}）司機現場收 ${money(num(x.partner.collect))}`,act:[k.back>0?`${who} 交回 ${money(k.back)}`:k.back<0?`公司匯差額 ${money(-k.back)} 給 ${who}`:'',k.remit?`匯回 ${co} ${money(k.remit)}`:''].filter(Boolean).join('；')}}
-  if(x.balPaid&&x.balRed&&r.red){const rp=num(S.red),dd=(x.fleet||[]).map(f=>{const v=plusX(f.pay!==''&&f.pay!=null?num(f.pay):driverBasePay(f.m,x),f,x);return `${f.driver||f.role} ${money(v-rp)}`}).join('、');const pX=sumX(x,postX(x));return{st:`客人已匯尾款，司機收紅包 ${money(r.red)}${pX?`＋現場另收 ${money(pX)}`:''}`,act:`公司匯酬勞（已扣紅包）給司機：${dd}（共 ${money(r.dsum-r.red)}）${pX?`；${who} 交回現場另收 ${money(pX)}`:''}`}}
+  if(x.balPaid&&x.balRed&&r.red){const rp=num(S.red),dd=hdSplit(x,(x.fleet||[]).map(f=>{const v=plusX(f.pay!==''&&f.pay!=null?num(f.pay):driverBasePay(f.m,x),f,x);return [f,v-rp]}));const pX=sumX(x,postX(x));return{st:`客人已匯尾款，司機收紅包 ${money(r.red)}${pX?`＋現場另收 ${money(pX)}`:''}`,act:`公司匯酬勞（已扣紅包）給司機：${dd}（共 ${money(r.dsum-r.red)}）${pX?`；${who} 交回現場另收 ${money(pX)}`:''}`}}
   if(x.balPaid){const pX=sumX(x,postX(x));return{st:`${money(r.balance-pX)} 客人已匯款（含紅包）${pX?`＋現場另收 ${money(pX)}`:''}`,act:`公司匯酬勞給司機：${ds}（共 ${money(r.dsum)}）${pX?`；${who} 交回現場另收 ${money(pX)}`:''}`}}
   const back=r.balance-r.dsum;
   if(back>0)return{st:`${money(r.balance)} 司機現場收`,act:`${who} 匯回 ${money(back)}`};
@@ -3208,10 +3217,11 @@ function settleInfo(x){const r=calc(x),ld=lead(x)||{},who=ld.driver||'負責人'
 /* 當天要轉帳給哪些司機／哪些司機要交回（自己的單＋同業單一起算） */
 function drvTransfers(day){const pay={},back={},add=(M,f,amt,no)=>{if(!amt)return;const k=(f.driver||'').trim()||`（${no} ${f.role||''} 未派司機）`;const z=M[k]=M[k]||{amt:0,phone:f.phone||'',items:[]};z.amt+=amt;if(!z.phone&&f.phone)z.phone=f.phone;z.items.push(`${no} ${money(amt)}`)};
   Object.values(DB.orders).filter(x=>!x.sample&&!x.lost&&x.date===day&&!x.settled).forEach(x=>{const r=calc(x),no=orderNo(x),F=x.fleet||[],ld=lead(x)||{},pv=f=>num(plusX(f.pay!==''&&f.pay!=null?num(f.pay):num(driverBasePay(f.m,x)),f,x));
-    if(x.partner){if(x.partner.prepaid)F.forEach(f=>add(pay,f,pv(f),no));else{const k=ptCalc(x);if(k.back>0)add(back,ld,k.back,no);else if(k.back<0)add(pay,ld,-k.back,no)}return}
+    const hd={driver:headName(x),phone:''},pf=(f,amt)=>{const h=Math.min(Math.max(headCarAmt(x,F.indexOf(f)),0),Math.max(amt,0));if(h)add(pay,hd,h,no);add(pay,f,amt-h,no)};   /* 2026-12-12 nTai：勾選給車頭的費用匯給車頭 */
+    if(x.partner){if(x.partner.prepaid)F.forEach(f=>pf(f,pv(f)));else{const k=ptCalc(x);if(k.back>0)add(back,ld,k.back,no);else if(k.back<0)add(pay,ld,-k.back,no)}return}
     if(!r.dok)return;
-    if(r.mon){const rp=x.red?num(S.red):0;if(r.dsum>r.onsite)F.forEach(f=>add(pay,f,pv(f)-rp,no));return}
-    if(x.balPaid){const rp=x.balRed&&r.red?num(S.red):0;F.forEach(f=>add(pay,f,pv(f)-rp,no));const pX=sumX(x,postX(x));if(pX)add(back,ld,pX,no);return}
+    if(r.mon){const rp=x.red?num(S.red):0;if(r.dsum>r.onsite)F.forEach(f=>pf(f,pv(f)-rp));return}
+    if(x.balPaid){const rp=x.balRed&&r.red?num(S.red):0;F.forEach(f=>pf(f,pv(f)-rp));const pX=sumX(x,postX(x));if(pX)add(back,ld,pX,no);return}
     const b=r.balance-r.dsum;if(b>0)add(back,ld,b,no);else if(b<0)add(pay,ld,-b,no)});
   return{pay,back}}
 function renderDrvTransfers(day){const el=$('setDrv');if(!el)return;const {pay,back}=drvTransfers(day);/* 2026-10-25 Nicole：匯款完可以打勾標記（每位司機、每天、金額變了就要重新確認） */
@@ -4875,6 +4885,7 @@ try{renderRev()}catch(e){}
 /* 2026-11-12 Nicole：一開頁面就是遊覽車／婚禮接送單時，畫面要切成對應的樣子（原本要重新選單才會切換） */
 setTimeout(()=>{try{if(o&&o.bus)renderAll()}catch(e){console.warn(e)}},0);
 document.addEventListener('change',e=>{if(e.target.id!=='drvNoEmgCb'||!o)return;o.drvNoEmg=e.target.checked;save();renderAll();toast(o.drvNoEmg?'已設定：司機派車單不顯示緊急聯絡電話':'已取消，派車單會顯示緊急聯絡電話')});
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.hpick===undefined||!o)return;o.headPick=Object.assign({},o.headPick||{});if(t.checked)o.headPick[t.dataset.hpick]=true;else delete o.headPick[t.dataset.hpick];save();renderAll()});   /* 2026-12-12 nTai：勾選費用給車頭 */
 document.addEventListener('change',e=>{if(e.target.id!=='payTotCb'||!o)return;o.payTotalOnly=e.target.checked;save();renderAll();toast(o.payTotalOnly?'已設定：司機派車單只顯示收尾款、加時、匯回，不列每台酬勞':'已取消，派車單會列出每台車酬勞')});
 document.addEventListener('change',e=>{if(e.target.id!=='revSkipCb')return;o.revSkip=e.target.checked;save();renderAll();renderOrderSel();toast(o.revSkip?'已標註當天有缺失，不會自動詢問評價':'已取消缺失標註')});
 /* 2026-11-02 Nicole：每張訂單都能直接進篩選照片（相簿） */
