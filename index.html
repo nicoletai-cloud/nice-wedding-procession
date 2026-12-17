@@ -2689,17 +2689,27 @@ async function memoPush(){if(!S.driveUrl||!S.driveKey){toast('還沒設定機器
   o.updated=now;save();pushSync();renderMemoOk();try{renderTodo()}catch(_){}}
 /* 2026-10-19 複製核對連結：先把最新確認單內容存到機器人（不傳 LINE），客人打開才看得到 */
 /* 2026-12-02 Nicole：客人已確認過的單，複製核對連結只更新內容，確認狀態保留（GAS keepOk） */
-function memoLinkCopy(wrap){const url=memoOkUrl(o),xid=o.id;   /* 2026-11-05 wrap：把連結包成給婚顧的整段訊息 */
+function memoLinkCopy(wrap){{const bb=$(typeof wrap==='function'?'btnMemoAgent':'btnMemoLink');if(bb&&bb.dataset.busy)return}const url=memoOkUrl(o),xid=o.id;   /* 2026-11-05 wrap：把連結包成給婚顧的整段訊息 */
   const job=(async()=>{if(!S.driveUrl||!S.driveKey)throw new Error('還沒設定機器人連線');try{await syncFresh()}catch(_){}
     const x=DB.orders[xid]||o,r=calc(x),text=memoText(memoModel(x,'cust','zh'),false);   /* 2026-10-20 同步完才拿最新版產生內容 */
     let grp='';try{grp=await lgMsgReady()}catch(_){}
     const j=await cfQApi({action:'memoSend',noPush:true,keepOk:!!x.memoOkAt,items:[{id:x.id,text,bal:r.balance,red:r.mon?0:r.red,mon:!!r.mon,grp}]});const res=(j&&j.res||[])[0]||{};if(!j||!j.ok||!res.ok)throw new Error((res&&res.err)||(j&&j.error)||'連不到機器人');
     x.memoDone=true;x.memoPushErr='';memoLogAdd(x,typeof wrap==='function'?'複製給婚顧（用私人 LINE 傳）':'複製核對連結（手動傳）',typeof wrap==='function'?memoAgentName(x):'',text);if(typeof wrap==='function'){x.memoAgentCopyAt=Date.now();if(!x.memoSentAt)x.memoSentAt=x.memoAgentCopyAt;x.memoSentText=text}x.updated=Date.now();save();pushSync();try{renderMemoOk()}catch(_){};return res.url||url})();   /* 2026-10-20 用機器人回傳的連結（含版本 v） */
   const jobW=typeof wrap==='function'?job.then(wrap):job,lbl=typeof wrap==='function'?'這段訊息':'這個連結';
-  toast('存確認單內容中…');
-  const done=()=>toast(typeof wrap==='function'?'已複製給婚顧的訊息（確認單內容已更新）':'已複製核對連結（確認單內容已更新，客人打開就看得到）'),fail=e=>{toast('確認單內容沒存成功：'+(e&&e.message||e));};
-  if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){navigator.clipboard.write([new ClipboardItem({'text/plain':jobW.then(u=>new Blob([u],{type:'text/plain'}))})]).then(done,e=>{jobW.then(u=>prompt('複製'+lbl,u),fail)});}
-  else jobW.then(u=>navigator.clipboard.writeText(u).then(done,()=>prompt('複製'+lbl,u)),fail);}
+  /* 2026-12-17 nTai：N964 按了像沒反應 → 存檔要 20 秒以上，按鈕顯示處理中、不能連按；剪貼簿寫不進去（等太久或切到別的 App）就跳出視窗讓你再按一次「複製」 */
+  const btn=$(typeof wrap==='function'?'btnMemoAgent':'btnMemoLink'),bTx=btn?btn.textContent:'';if(btn){btn.dataset.busy='1';btn.disabled=true;btn.textContent='存確認單內容中…'}
+  const unbusy=ok=>{const b=$(typeof wrap==='function'?'btnMemoAgent':'btnMemoLink')||btn;if(!b)return;delete b.dataset.busy;b.disabled=false;b.textContent=ok?'✓ 已複製':bTx;if(ok)setTimeout(()=>{if(!b.dataset.busy)b.textContent=bTx},4000)};
+  toast('存確認單內容中…（約 10–30 秒，請留在這個畫面）');
+  const done=()=>{unbusy(true);toast(typeof wrap==='function'?'已複製給婚顧的訊息（確認單內容已更新）':'已複製核對連結（確認單內容已更新，客人打開就看得到）')},fail=e=>{unbusy(false);alert('確認單內容沒存成功：'+(e&&e.message||e)+'\n\n請重新整理頁面後再按一次。')},manual=u=>{unbusy(false);copyBox('複製'+lbl,u)};
+  if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){navigator.clipboard.write([new ClipboardItem({'text/plain':jobW.then(u=>new Blob([u],{type:'text/plain'}))})]).then(done,e=>{jobW.then(manual,fail)});}
+  else jobW.then(u=>navigator.clipboard.writeText(u).then(done,()=>manual(u)),fail);}
+/* 2026-12-17 等太久剪貼簿被瀏覽器擋 → 內容已準備好，跳視窗讓使用者再按一次「複製」（新的點擊才能寫剪貼簿） */
+function copyBox(title,text){const w=document.createElement('div');w.setAttribute('style','position:fixed;inset:0;z-index:200;background:rgba(40,30,20,.45);display:flex;align-items:center;justify-content:center;padding:16px');
+  const b=document.createElement('div');b.setAttribute('style','background:var(--surface,#fff);border-radius:16px;padding:20px 20px 16px;max-width:460px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)');
+  b.innerHTML='<h3 style="margin:0 0 6px"></h3><p class="hint" style="margin:0 0 10px">確認單內容已存好，按「複製」就會複製下面的內容。</p><textarea readonly rows="6" style="width:100%;box-sizing:border-box;font-size:.9rem"></textarea><div class="row" style="justify-content:flex-end;gap:10px;margin-top:12px"><button type="button" class="btn sm">關閉</button><button type="button" class="btn sm pri">複製</button></div>';
+  b.querySelector('h3').textContent=title;const ta=b.querySelector('textarea');ta.value=text;const [bc,bp]=b.querySelectorAll('button');const close=()=>w.remove();
+  bc.onclick=close;bp.onclick=()=>{const ok=()=>{toast('已複製');close()},old=()=>{ta.focus();ta.select();ta.setSelectionRange(0,text.length);let r=false;try{r=document.execCommand('copy')}catch(_){}r?ok():toast('請長按上面的文字手動複製')};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(ok,old);else old()};
+  w.appendChild(b);document.body.appendChild(w);try{ta.focus();ta.select()}catch(_){}}
 /* 2026-11-05 Nicole：婚顧代訂／私人 LINE／行前確認由婚顧代填的單 → 確認單另外提供「複製給婚顧」的話術（訂單編號＋新人＋老師稱呼＋核對連結） */
 function memoTo(x,res){const c=x.c||{},cp=[c.groom,c.bride].filter(Boolean).join(' & ');return (res&&res.agent)||('新人'+(cp?' '+cp:''))}
 function memoLogAdd(x,kind,to,text){x.memoLog=(x.memoLog||[]).concat({at:Date.now(),kind:kind,to:to||'',text:text||''}).slice(-20)}   /* 2026-11-05 Nicole：官方 LINE 傳給婚顧的訊息後台看不到 → 系統自己留傳送紀錄 */
