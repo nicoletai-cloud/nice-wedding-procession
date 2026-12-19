@@ -725,7 +725,7 @@ button:disabled,.btn:disabled{cursor:default}
       </div>
       <div class="card">
         <h3>找司機訊息 <small>貼司機群組；不同車款分開找</small></h3>
-        <div class="row" style="gap:12px;margin-bottom:8px;flex-wrap:wrap"><div class="seg" id="findM"></div><label class="row" style="gap:6px;font-size:0.867rem;color:var(--muted)"><input type="checkbox" id="findMain" style="width:auto"> 主禮車（備註車頭彩／門把彩／對講機）</label></div>
+        <div class="row" style="gap:12px;margin-bottom:8px;flex-wrap:wrap"><div class="seg" id="findM"></div><label class="row" style="gap:6px;font-size:0.867rem;color:var(--muted)"><input type="checkbox" id="findMain" style="width:auto"> 主禮車（備註車頭彩／門把彩／對講機）</label><label class="row" style="gap:6px;font-size:0.867rem;color:var(--muted)"><input type="checkbox" id="findHead" style="width:auto"> 找車頭（酬勞只寫總價，車頭自行分配）</label></div>   <!-- 2026-12-19 Nicole：找車頭 -->
         <div class="row" style="gap:14px;margin-bottom:8px;flex-wrap:wrap;font-size:0.867rem"><span class="hint" style="margin:0">條件：</span><label class="row" style="gap:6px"><input type="checkbox" data-freq="noMulti" style="width:auto"> 勿多元</label><label class="row" style="gap:6px"><input type="checkbox" data-freq="oem" style="width:auto"> 原廠車漆</label><label class="row" style="gap:6px"><input type="checkbox" data-freq="multiOk" style="width:auto"> 多元可</label></div>
         <div class="row" style="justify-content:space-between;margin-bottom:8px"><span></span><button class="btn sm pri" data-copy="outFind">複製</button></div>
         <div id="findHrsWarn" class="hint" hidden style="margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#fbeee6;color:#8a3a1a"></div>
@@ -2230,7 +2230,7 @@ function memoHTML0(m,maps){const t=m.t;
 /* ---------- 找司機 ---------- */
 function renderFind(){const ms=[...new Set(o.fleet.map(f=>f.m))];if(o.findM&&!ms.includes(o.findM))o.findM='';
   $('findM').innerHTML=[['','全部'],...ms.map(m=>[m,MNAME[m]])].map(([v,t])=>`<button type="button" data-findm="${v}" aria-pressed="${(o.findM||'')===v}">${esc(t)}</button>`).join('');
-  $('findMain').checked=!!o.findMain;document.querySelectorAll('[data-freq]').forEach(c=>{c.checked=!!(o.findReq||{})[c.dataset.freq]});$('outFind').textContent=findText(o);try{renderHrsWarn()}catch(_){}}
+  $('findMain').checked=!!o.findMain;$('findHead').checked=!!o.findHead;$('findM').hidden=!!o.findHead;document.querySelectorAll('[data-freq]').forEach(c=>{c.checked=!!(o.findReq||{})[c.dataset.freq]});$('outFind').textContent=findText(o);try{renderHrsWarn()}catch(_){}}
 /* 2026-12-05 Nicole：客人填的用車時間超過方案時數（例：3HR 方案填 06:30-10:30），喊單前先提醒：是客人要加時（酬勞要算 4 小時）還是時間填錯 */
 function spanHrs(x){const m=t=>{const a=String(t||'').match(/^(\d{1,2}):(\d{2})/);return a?+a[1]*60+ +a[2]:null};const a=m((x.c||{}).start),b=m((x.c||{}).end);if(a==null||b==null)return 0;return ((b-a+1440)%1440)/60}
 function hrsGap(x){if(!x||+x.hours===0)return 0;const sp=spanHrs(x),dh=drvHrs(x);if(!sp||sp<=dh+0.01)return 0;const u=+x.hours<3?0.5:1;return Math.ceil(sp/u-1e-9)*u}
@@ -2247,6 +2247,7 @@ function findReqText(x){const r=x.findReq||{};return ['noMulti','multiOk','oem']
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.freq;if(!k)return;o.findReq=Object.assign({},o.findReq||{});o.findReq[k]=e.target.checked;if(e.target.checked&&k==='noMulti')o.findReq.multiOk=false;if(e.target.checked&&k==='multiOk')o.findReq.noMulti=false;save();renderFind();try{renderBatchFind()}catch(_){}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-findm]');if(!b)return;o.findM=b.dataset.findm;o.findMain=!!o.findM&&o.fleet.some(f=>f.m===o.findM&&f.role==='主禮車');save();renderFind()});
 document.addEventListener('change',e=>{if(e.target.id==='findMain'){o.findMain=e.target.checked;save();renderFind()}});
+document.addEventListener('change',e=>{if(e.target.id==='findHead'){o.findHead=e.target.checked;save();renderFind()}});
 /* 找司機代碼：每張單一組 4 碼亂碼（由單號雜湊而來，看不出日期地區），司機回代碼後可直接搜尋開單 */
 const FC_ABC='ACDEFGHJKMNPQRTUVWXY34679';
 function fcHash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h}
@@ -2267,13 +2268,15 @@ function kwCodeOpen(raw){const t=String(raw||'').trim();if(!t||/\s/.test(t))retu
   const v=normNo(t).replace(/[^A-Z0-9]/g,'');if(v.length<4)return false;
   const x=codeFind(t);if(!x)return false;
   o=x;DB.cur=o.id;store('nwcw_orders',DB);loadOrder();renderOrderSel();showTab('find');toast(`已開啟 ${orderNo(x)}（代碼 ${findCode(x)}）`);return true}
-function findText(x){const r=calc(x),c=x.c;const pts=points(x).filter(p=>p.addr);const fl0=x.findM?x.fleet.filter(f=>f.m===x.findM):x.fleet;/* 只算還沒派司機的車；全部都派了才顯示全部 */const fl=fl0.some(f=>!String(f.driver||'').trim())?fl0.filter(f=>!String(f.driver||'').trim()):fl0;
+function findText(x){const r=calc(x),c=x.c;const pts=points(x).filter(p=>p.addr);const fl0=x.findM&&!x.findHead?x.fleet.filter(f=>f.m===x.findM):x.fleet;/* 只算還沒派司機的車；全部都派了才顯示全部 */const fl=fl0.some(f=>!String(f.driver||'').trim())?fl0.filter(f=>!String(f.driver||'').trim()):fl0;
   const CNN=['零','一','兩','三','四','五','六','七','八','九','十'];const n2=n=>CNN[n]||String(n);
   const ng={};fl.forEach(f=>{const k=`${(f.color||'').trim()} ${MNAME[f.m]}`.trim();ng[k]=(ng[k]||0)+1});
   const pg={};fl.forEach(f=>{const v=payOf(f,x);const k=(v==null?'?':String(v))+'§'+xTag(f,x)+'§'+(caneCar(f,x)?'c':'');(pg[k]=pg[k]||new Set()).add(MNAME[f.m])});
   const pk=Object.keys(pg),hl=hrsLabel(drvHrs(x));
   const payOne=k=>{const v=k.split('§')[0],tg=k.split('§')[1]||'',cn=k.split('§')[2]==='c';return v==='?'?'（待定）':+x.hours===0?`實拿 ${money(+v)}（單程接送・綁彩${cn?'・含甘蔗固定':''}）`:`${money(+v)}/${hl}${tg}${r.red?(tg?'(含司機禮'+(cn?'、甘蔗固定':'')+')':'（含紅包'+(cn?'、甘蔗固定':'')+'）'):(cn?'（含甘蔗固定）':'')}`};   /* 2026-11-04 Nicole：酬勞是全含金額，勾了含甘蔗固定就寫出來 */
-  const payL=pk.length===1?payOne(pk[0]):pk.map(v=>`${[...pg[v]].join('、')} ${payOne(v)}`).join('；');
+  let payL=pk.length===1?payOne(pk[0]):pk.map(v=>`${[...pg[v]].join('、')} ${payOne(v)}`).join('；');
+  /* 2026-12-19 Nicole：找車頭＝酬勞只寫全部車的總價，不分車款，讓車頭自己分配 */
+  if(x.findHead){const ps=fl.map(f=>payOf(f,x)),cn=fl.some(f=>caneCar(f,x));payL=ps.some(v=>v==null)?'（待定）':`總價 ${money(ps.reduce((a,v)=>a+ +v,0))}`+(+x.hours===0?'（單程接送・綁彩'+(cn?'・含甘蔗固定':'')+'）':`/${hl}`+(r.red?'（含紅包'+(cn?'、甘蔗固定':'')+'）':(cn?'（含甘蔗固定）':'')))+'，請車頭自行分配'}
   const cane=caneOf(x),deco=(c.decoAns||'').trim();
   /* 找司機訊息只放司機需要知道的：方案備註（同業單才帶同業的備註）；內部備註（婚顧、回金、報價、訂金…）不給司機看 */
   const note=(x.partner?(x.note||''):(x.flagNote||'')).trim(),noteShow=note&&!/^指定.{0,4}色$/.test(note);
@@ -4736,7 +4739,7 @@ function renderBatchFind(){const used=new Set();Object.values(DB.orders).forEach
   const L=bfOrders(),key=[$('bfDate').value,$('bfArea').value,$('bfModel').value,$('bfColor').value,$('bfOpen').checked].join('|');if(key!==bfKey){bfKey=key;bfSel.clear();L.forEach(x=>bfSel.add(x.id))}
   $('bfList').innerHTML=L.length?L.map(x=>{const F=bfFleet(x),cnt={};F.forEach(f=>{const k=`${f.color||''}${MNAME[f.m]}`;cnt[k]=(cnt[k]||0)+1});return `<label class="todo-row" style="cursor:pointer"><input type="checkbox" data-bf="${esc(x.id)}" ${bfSel.has(x.id)?'checked':''} style="width:auto;margin-right:8px"><div class="m" style="flex:1"><div><b>${esc(orderNo(x))}</b> <span class="chip">${esc(findCode(x))}</span> ${esc(x.c.groom||x.c.chatName||'')}${x.partner?'　【同業 '+esc(x.partner.co||'')+'】':''}</div><div class="sub">${esc(x.c.start||'--:--')}～${esc(x.c.end||'--:--')}｜${esc(bfCity(x).filter((c,i,a)=>a.indexOf(c)===i).join('→')||'地區未填')}｜要找：${esc(Object.entries(cnt).map(([k,n])=>k+'×'+n).join('、'))}</div></div></label>`}).join(''):($('bfDate').value?'<div class="hint">這天沒有已成交、符合條件、還要找司機的車</div>':'<div class="hint">請先選日期</div>');
   const pick=L.filter(x=>bfSel.has(x.id));const sv=o,CN='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';let parts=[];
-  try{parts=pick.map((x,i)=>{const cp=Object.assign({},x,{fleet:bfFleet(x),findM:'',findMain:false});o=cp;return `${CN[i]||(i+1)+'.'} ${findText(cp).replace(/\n*請問能支援嗎？$/,'')}`})}finally{o=sv}
+  try{parts=pick.map((x,i)=>{const cp=Object.assign({},x,{fleet:bfFleet(x),findM:'',findMain:false,findHead:false});o=cp;return `${CN[i]||(i+1)+'.'} ${findText(cp).replace(/\n*請問能支援嗎？$/,'')}`})}finally{o=sv}
   const p=dparts($('bfDate').value),cl=$('bfColor').value,mname=(cl&&cl!=='未指定'?cl+'色 ':'')+($('bfModel').value?MNAME[$('bfModel').value]:'');
   $('bfOut').textContent=parts.length?[`【${p?p.m+'/'+p.d:''}${$('bfArea').value?' '+$('bfArea').value:''}${mname?' '+mname:''} 找司機】共 ${parts.length} 場`,'',parts.join('\n\n———————\n\n'),'','請問能支援嗎？'].join('\n'):''}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#btnBatchFind,#btnBfClose');if(!b)return;if(b.id==='btnBfClose'){$('bfModal').hidden=true;return}
