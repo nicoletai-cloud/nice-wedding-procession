@@ -2131,7 +2131,7 @@ function memoModel(x,who,lang){const t=MT[lang],r=calc(x),c=x.c,ld=lead(x)||{};
     const ms=MODELS.filter(m=>num(x.cars[m])>0);
     if(+x.hours===0)pay.push(`等候 15 分鐘未出發，每半小時：${ms.map(m=>driverOtText(m,x).replace(' 等候每 0.5HR','')).join(' ; ')}`);
     else pay.push(x.hours<3?'未滿 3 小時方案無緩衝，超過即以每 0.5 小時計加時':'加時 15 分鐘內不計 ; 第 16 分鐘起收加時費用',`加時：${otl}`);
-    const back=r.balance-r.dsum;if(r.mon){if(r.dok&&r.dsum>r.onsite)pay.push('',`差額 ${money(r.dsum-r.onsite)} 由公司匯款`)}else if(x.balPaid)pay.push('',(x.balRed&&r.red?'酬勞扣除紅包後當日由公司匯款':'酬勞當日由公司匯款')+'(婚禮日公司會比較忙，若次日上午仍未收到匯款請主動詢問)'+(postX(x).length?`；現場另收的 ${money(sumX(x,postX(x)))} 匯回公司`:''));else if(!r.mon&&r.dok&&back>0)pay.push('',`匯回 ${money(back)}`);else if(!r.mon&&r.dok&&back<0)pay.push('',`差額 ${money(-back)} 由公司匯款`);
+    const back=r.balance-r.dsum;if(r.mon){if(r.dok&&r.dsum>r.onsite)pay.push('',`差額 ${money(r.dsum-r.onsite)} 由公司匯款`)}else if(x.balPaid)pay.push('',(x.balRed&&r.red?'酬勞扣除紅包後當日由公司匯款':'酬勞當日由公司匯款')+'(婚禮日公司會比較忙，若次日上午仍未收到匯款請主動詢問)'+(postX(x).length?`；現場另收的 ${money(sumX(x,postX(x)))} 匯回公司`:''),...(postX(x).length?paybackBank():[]));else if(!r.mon&&r.dok&&back>0)pay.push('',`匯回 ${money(back)}`,...paybackBank());else if(!r.mon&&r.dok&&back<0)pay.push('',`差額 ${money(-back)} 由公司匯款`);
     /* 2026-11-11 Nicole：只有車頭的群組，款項放在派車單最下面：收尾款＋加時方式與每台加時費＋匯回，不列每台酬勞（上面已略過），不再另外複製 */
   }
   return{payHead,who,no:orderNo(x),wd:p?`${p2(p.m)}/${p2(p.d)}`:'--/--',dateLine:(who==='drv'&&String(x.drvTimeTxt||'').trim())?`${fmtMDW(x.date,lang)} ${String(x.drvTimeTxt).trim()}`:`${fmtMDW(x.date,lang)} ${ap(c.start)}-${ap(useEnd(x))}`,gather:(who==='drv'&&x.drvGather)?ap(x.drvGather):ap(c.gather||addMin(c.start,-20)),   /* 2026-11-19 Nicole：特殊單司機派車單時間可跟客人確認單不同（drvTimeTxt／drvGather，空白＝一樣） */
@@ -2268,6 +2268,8 @@ function kwCodeOpen(raw){const t=String(raw||'').trim();if(!t||/\s/.test(t))retu
   const v=normNo(t).replace(/[^A-Z0-9]/g,'');if(v.length<4)return false;
   const x=codeFind(t);if(!x)return false;
   o=x;DB.cur=o.id;store('nwcw_orders',DB);loadOrder();renderOrderSel();showTab('find');toast(`已開啟 ${orderNo(x)}（代碼 ${findCode(x)}）`);return true}
+/* 2026-12-19 Nicole：司機平台選單拿掉「回金帳號」，有匯回的派車單直接附匯款資訊 */
+function paybackBank(){return ['匯款資訊：',...String(S.bankAlt||S.bank||'').split('\n').filter(Boolean)]}
 function findText(x){const r=calc(x),c=x.c;const pts=points(x).filter(p=>p.addr);const fl0=x.findM&&!x.findHead?x.fleet.filter(f=>f.m===x.findM):x.fleet;/* 只算還沒派司機的車；全部都派了才顯示全部 */const fl=fl0.some(f=>!String(f.driver||'').trim())?fl0.filter(f=>!String(f.driver||'').trim()):fl0;
   const CNN=['零','一','兩','三','四','五','六','七','八','九','十'];const n2=n=>CNN[n]||String(n);
   const ng={};fl.forEach(f=>{const k=`${(f.color||'').trim()} ${MNAME[f.m]}`.trim();ng[k]=(ng[k]||0)+1});
