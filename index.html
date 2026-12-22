@@ -2100,12 +2100,13 @@ function emgLine(f){if(!f.driver)return '';const d=drvOf(f)||{};const ph=fixTel(
   if(ph)return `緊急聯絡人${rel?`（${rel}）`:''}：${ph}`;return f.emg?`緊急聯絡人：${f.emg}`:''}
 /* 2026-12-22 nTai：同一張單有其他用車日時，兩天放在同一份確認單／派車單（日期、集合時間、方案、車隊都照日期列出） */
 function memoDays(x){if(!xDays(x).length)return null;const c=x.c||{};
-  const D=[{d:x.date,s:c.start,e:useEnd(x),main:true},...xDays(x)].sort((a,b)=>String(a.d+(a.s||'')).localeCompare(String(b.d+(b.s||''))));
+  const ue=useEnd(x),e=c.end&&ue&&c.end>c.start&&c.end<ue?c.end:ue;   /* 2026-12-22 nTai：分兩天用車，「結束用車」填得比方案時數早就照填的寫（例：12/24 只寫 13:00-14:00） */
+  const D=[{d:x.date,s:c.start,e,main:true},...xDays(x)].sort((a,b)=>String(a.d+(a.s||'')).localeCompare(String(b.d+(b.s||''))));
   const F=x.bus?[]:(x.fleet||[]),n=F.length/D.length;D.forEach((z,i)=>{z.cars=F.length&&Number.isInteger(n)?F.slice(i*n,(i+1)*n):null});return D}   /* 台數是兩天加總，車隊由上到下照日期分；分不平均就不分 */
 /* 2026-12-22 nTai：分兩天用車的單，主要用車日的司機時間可以跟客人不同（「派車單的用車時間」drvTimeTxt，例：13:00-14:00）→ 派車單的流程結束時間、每天酬勞的時數跟著改；客人確認單不變 */
 function drvSpan(x){const m=String(x.drvTimeTxt||'').trim().match(/^(\d{1,2}:\d{2})\s*(?:am|pm)?\s*[-–~～]\s*(\d{1,2}:\d{2})\s*(?:am|pm)?$/i);const z=t=>t.padStart(5,'0');return m?{s:z(m[1]),e:z(m[2])}:null}
 function drvDayHrs(x,f,D){const z=D&&D.find(q=>q.cars&&q.cars.includes(f)),h=drvHrs(x);if(!z||!h)return h;const p=z.main?drvSpan(x):null;if(!p)return h;const mn=t=>{const[a,b]=t.split(':').map(Number);return a*60+b},v=(mn(p.e)-mn(p.s))/60;return v>0?v:h}
-function dayRole(x,f,D){D=D===undefined?memoDays(x):D;const i=D?D.findIndex(z=>z.cars&&z.cars.includes(f)):-1;return i<0?(f.role||''):`第${i===1?'二':ZHN[i+1]||i+1}天`+(D[i].cars.length>1?(f.role||'禮車'):'禮車')}
+function dayRole(x,f,D){D=D===undefined?memoDays(x):D;const i=D?D.findIndex(z=>z.cars&&z.cars.includes(f)):-1;return i<0||f.role==='貴賓接送車'?(f.role||''):String(D[i].d).slice(5).replace('-','/')+(D[i].cars.length>1?(f.role||'禮車'):'禮車')}   /* 2026-12-22 nTai：車序寫具體日期（12/23禮車），不寫第一天、第二天 */
 function memoModel(x,who,lang){const t=MT[lang],r=calc(x),c=x.c,ld=lead(x)||{},XD=memoDays(x);
   const cname=contactName(x),crole=(c.role==='其他'||!String(c.role||'').trim())?((c.rel||'').trim()?`(${c.rel.trim()})`:''):`(${lang==='en'?(c.role==='新郎'?'Groom':'Bride'):lang==='ja'?(c.role==='新郎'?'新郎':'新婦'):c.role})`;
   const p=dparts(x.date);
@@ -2197,7 +2198,7 @@ document.addEventListener('click',e=>{const id=e.target&&e.target.id;if(id!=='dn
 new MutationObserver(()=>{document.querySelectorAll('textarea[data-nl]').forEach(ta=>{const w=ta.nextElementSibling;if(!w||!w.classList||!w.classList.contains('nl'))nlRender(ta)})}).observe(document.documentElement,{childList:true,subtree:true});
 function ptOne(p){const ad=String(p.addr||'').trim(),lb=String(p.label||'').replace(/^[（(]|[）)]$/g,'').trim(),mm=ad.match(/^(.*?)\s*[（(]([^（）()]+)[）)]\s*$/);const a=mm?mm[1]:ad,nm=mm?mm[2].trim():'';
   return{a,s:nm&&lb&&nm!==lb?`（${nm} - ${lb}）`:(nm||lb)?`（${nm||lb}）`:''}}
-function memoText(m,maps){return window.nwcSpace?nwcSpace(memoText0(m,maps)):memoText0(m,maps)}   // 2026-10-17 派車單／確認單文字也加中英文空格
+function memoText(m,maps){const t=window.nwcSpace?nwcSpace(memoText0(m,maps)):memoText0(m,maps);return t.replace(/^(\d{2}\/\d{2}) (?=[^｜\s]{1,3}車｜)/gm,'$1')}   /* 車序「12/23禮車」不能有空格，客人頁和派車單頁靠這格認出車隊表格（網頁顯示時會自動補空格） */   // 2026-10-17 派車單／確認單文字也加中英文空格
 function memoText0(m,maps){const t=m.t,L2=[];
   L2.push(`好好禮車           ${t.orderNo}:${m.no}`,'———————',   /* 2026-10-20 Nicole：拿掉 Wedding Day 那行（跟下面日期重複） */
     m.dateLine,`${t.gather}：${m.gather}`,`${t.contact}：${m.contact}`,`${t.boss}：${m.boss}`,'',`${t.plan}`,m.plan,m.flags,'');
