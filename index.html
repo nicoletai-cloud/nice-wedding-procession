@@ -2102,6 +2102,9 @@ function emgLine(f){if(!f.driver)return '';const d=drvOf(f)||{};const ph=fixTel(
 function memoDays(x){if(!xDays(x).length)return null;const c=x.c||{};
   const D=[{d:x.date,s:c.start,e:useEnd(x),main:true},...xDays(x)].sort((a,b)=>String(a.d+(a.s||'')).localeCompare(String(b.d+(b.s||''))));
   const F=x.bus?[]:(x.fleet||[]),n=F.length/D.length;D.forEach((z,i)=>{z.cars=F.length&&Number.isInteger(n)?F.slice(i*n,(i+1)*n):null});return D}   /* 台數是兩天加總，車隊由上到下照日期分；分不平均就不分 */
+/* 2026-12-22 nTai：分兩天用車的單，主要用車日的司機時間可以跟客人不同（「派車單的用車時間」drvTimeTxt，例：13:00-14:00）→ 派車單的流程結束時間、每天酬勞的時數跟著改；客人確認單不變 */
+function drvSpan(x){const m=String(x.drvTimeTxt||'').trim().match(/^(\d{1,2}:\d{2})\s*(?:am|pm)?\s*[-–~～]\s*(\d{1,2}:\d{2})\s*(?:am|pm)?$/i);const z=t=>t.padStart(5,'0');return m?{s:z(m[1]),e:z(m[2])}:null}
+function drvDayHrs(x,f,D){const z=D&&D.find(q=>q.cars&&q.cars.includes(f)),h=drvHrs(x);if(!z||!h)return h;const p=z.main?drvSpan(x):null;if(!p)return h;const mn=t=>{const[a,b]=t.split(':').map(Number);return a*60+b},v=(mn(p.e)-mn(p.s))/60;return v>0?v:h}
 function dayRole(x,f,D){D=D===undefined?memoDays(x):D;const i=D?D.findIndex(z=>z.cars&&z.cars.includes(f)):-1;return i<0?(f.role||''):`第${i===1?'二':ZHN[i+1]||i+1}天`+(D[i].cars.length>1?(f.role||'禮車'):'禮車')}
 function memoModel(x,who,lang){const t=MT[lang],r=calc(x),c=x.c,ld=lead(x)||{},XD=memoDays(x);
   const cname=contactName(x),crole=(c.role==='其他'||!String(c.role||'').trim())?((c.rel||'').trim()?`(${c.rel.trim()})`:''):`(${lang==='en'?(c.role==='新郎'?'Groom':'Bride'):lang==='ja'?(c.role==='新郎'?'新郎':'新婦'):c.role})`;
@@ -2118,7 +2121,8 @@ function memoModel(x,who,lang){const t=MT[lang],r=calc(x),c=x.c,ld=lead(x)||{},X
   const vipSeg=f=>{const w=String(f.who||'').split(/[+＋、,，\s]+/).map(z=>z.trim()).filter(Boolean);return w.length>0&&w.every(z=>z==='貴賓接送車')};
   const vipFlow=x.flow.filter(f=>(f.t||f.seg)&&vipSeg(f)).map(f=>`${ap(f.t)} ${f.seg}`.trim());
   const flowSplit=x.flow.some(f=>(f.t||f.seg)&&!vipSeg(f)&&String(f.who||'').trim());   /* 2026-10-20 Nicole：車隊有分開走時，沒指定車輛的那段要寫「全車隊」 */
-  const flow=x.flow.filter(f=>(f.t||f.seg)&&!vipSeg(f)).map(f=>{const w=String(f.who||'').trim()||(flowSplit?'全車隊':'');return `${ap(f.t)} ${w?w+' ':''}${f.seg}`.trim()});   /* 2026-10-20 只用禮車預計發車時間 */
+  const dsp=who==='drv'&&XD&&XD.every(z=>z.cars)?drvSpan(x):null,mainAt=dsp?x.flow.findIndex(f=>String(f.seg||'').includes(`${p2(p.m)}/${p2(p.d)}`)):-1;   /* 主要用車日那段（從寫日期那列開始）的結束時間換成司機的 */
+  const flow=x.flow.map((f,i)=>dsp&&mainAt>=0&&i>mainAt&&f.t&&f.t===useEnd(x)?Object.assign({},f,{t:dsp.e}):f).filter(f=>(f.t||f.seg)&&!vipSeg(f)).map(f=>{const w=String(f.who||'').trim()||(flowSplit?'全車隊':'');return `${ap(f.t)} ${w?w+' ':''}${f.seg}`.trim()});   /* 2026-10-20 只用禮車預計發車時間 */
   let pay=[],payHead=null;
   const otU=+x.hours>0&&+x.hours<3?'/0.5HR':'/HR';const otl=(x.otText||'').trim()||MODELS.filter(m=>num(x.cars[m])>0).map(m=>`${MABBR[m]} ${money(S.ot[m])}${otU}`).join(' ; ');
   if(who==='cust'){
@@ -2131,9 +2135,9 @@ function memoModel(x,who,lang){const t=MT[lang],r=calc(x),c=x.c,ld=lead(x)||{},X
     else if(x.balPlan==='transfer')pay=[`尾款 ${balExpr(x,r)}${r.red?'(含司機禮)':''}`,`您選擇提前匯款：請於用車前一日前匯款到以下帳號 (假日會計無法即時查帳，請勿用車當日匯款)`,'',S.bankBal?`匯款資訊 [幹部帳戶]`:`匯款資訊`,S.bankBal||S.bank,'',`加時：${otl}`];
     else pay=[`尾款 ${balExpr(x,r)}${r.red?'(含司機禮)':''}`,`請於用車前一日前匯款到以下帳號，或是當天一整包現金交給現場負責人 (假日會計無法即時查帳，請勿用車當日匯款)`,'',S.bankBal?`匯款資訊 [幹部帳戶]`:`匯款資訊`,S.bankBal||S.bank,'',`加時：${otl}`];   // 2026-10-19 Nicole 指定文字
   }else{
-    const groups={};x.fleet.forEach(f=>{const v=payOf(f,x);const key=(v==null?'?':v)+'§'+xTag(f,x)+(caneCar(f,x)?'|c':'');(groups[key]=groups[key]||[]).push(dayRole(x,f,XD))});
+    const groups={};x.fleet.forEach(f=>{const v=payOf(f,x);const key=(v==null?'?':v)+'§'+xTag(f,x)+(XD?'§'+drvDayHrs(x,f,XD):'')+(caneCar(f,x)?'|c':'');(groups[key]=groups[key]||[]).push(dayRole(x,f,XD))});
     pay=[r.mon?(r.onsite?`收取${[r.red?`紅包 ${money(S.red)}x${r.n}=${money(r.red)}`:'',r.cane?`甘蔗固定費 ${money(r.cane)}`:''].filter(Boolean).join('、')}`:'現場不用收款'):x.balPaid&&x.balTrust?'客人已匯款尾款+司機禮，請回報用車結束時間，現場不收費用，額外款項由公司統一處理':x.balPaid?(postX(x).length?(x.balRed&&r.red?`尾款客人已匯款，現場收司機紅包 ${money(S.red)}/台（共 ${money(r.red)}）＋${xTxt(x,postX(x))}`:`尾款客人已匯款，現場另收 ${xTxt(x,postX(x))}，加時費用(如有)另計`):x.balRed&&r.red?`尾款客人已匯款，現場只收司機紅包 ${money(S.red)}/台（共 ${money(r.red)}）`:`尾款客人已匯款(含司機禮)，現場不用收款，只收加時費用(如有)`):x.balPlan==='split'&&r.red?`客人選尾款匯款、司機禮現場給：現場收司機紅包 ${money(S.red)}/台（共 ${money(r.red)}）；若當天尾款還沒入帳，另收尾款 ${money(r.balance-r.red)}`:x.balPlan==='transfer'?`客人選提前匯款；若當天還沒入帳，請收取尾款 ${money(r.balance)}${r.red?'(含司機禮)':''}`:`收取尾款 ${money(r.balance)}${r.red?'(含司機禮)':''}${x.balPlan==='cash'?'・客人付現金':''}`];
-    if(!x.payTotalOnly&&!x.headOnly)Object.keys(groups).forEach(gk=>{const cn=/\|c$/.test(gk),g0=gk.replace(/\|c$/,''),v=g0.split('§')[0],tg=g0.split('§')[1]||'';const roles=[...new Set(groups[gk])].join('＋');const inc=cn?(r.red?'(含司機禮+甘蔗固定)':'(含甘蔗固定)'):(r.red?(tg?'(含司機禮)':'(含紅包)'):'');pay.push(+x.hours===0?`${roles} 實拿${v==='?'?'（未設定）':money(+v)}（單程接送・綁彩）${cn?'(含甘蔗固定)':''}`:`${roles} ${v==='?'?'（未設定）':money(+v)}/${hrsLabel(drvHrs(x))}${tg}${inc}`)});   // 2026-10-22 Nicole：掛甘蔗那台寫(含司機禮+甘蔗固定)
+    if(!x.payTotalOnly&&!x.headOnly)Object.keys(groups).forEach(gk=>{const cn=/\|c$/.test(gk),g0=gk.replace(/\|c$/,''),v=g0.split('§')[0],tg=g0.split('§')[1]||'',dh=XD?+g0.split('§')[2]:drvHrs(x);const roles=[...new Set(groups[gk])].join('＋');const inc=cn?(r.red?'(含司機禮+甘蔗固定)':'(含甘蔗固定)'):(r.red?(tg?'(含司機禮)':'(含紅包)'):'');pay.push(+x.hours===0?`${roles} 實拿${v==='?'?'（未設定）':money(+v)}（單程接送・綁彩）${cn?'(含甘蔗固定)':''}`:`${roles} ${v==='?'?'（未設定）':money(+v)}/${hrsLabel(dh)}${tg}${inc}`)});   // 2026-10-22 Nicole：掛甘蔗那台寫(含司機禮+甘蔗固定)
     const ms=MODELS.filter(m=>num(x.cars[m])>0);
     if(+x.hours===0)pay.push(`等候 15 分鐘未出發，每半小時：${ms.map(m=>driverOtText(m,x).replace(' 等候每 0.5HR','')).join(' ; ')}`);
     else pay.push(x.hours<3?'未滿 3 小時方案無緩衝，超過即以每 0.5 小時計加時':'加時 15 分鐘內不計 ; 第 16 分鐘起收加時費用',`加時：${otl}`);
