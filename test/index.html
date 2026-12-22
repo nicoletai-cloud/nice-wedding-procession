@@ -2100,7 +2100,8 @@ function emgLine(f){if(!f.driver)return '';const d=drvOf(f)||{};const ph=fixTel(
   if(ph)return `緊急聯絡人${rel?`（${rel}）`:''}：${ph}`;return f.emg?`緊急聯絡人：${f.emg}`:''}
 /* 2026-12-22 nTai：同一張單有其他用車日時，兩天放在同一份確認單／派車單（日期、集合時間、方案、車隊都照日期列出） */
 function memoDays(x){if(!xDays(x).length)return null;const c=x.c||{};
-  const D=[{d:x.date,s:c.start,e:useEnd(x),main:true},...xDays(x)].sort((a,b)=>String(a.d+(a.s||'')).localeCompare(String(b.d+(b.s||''))));
+  const ue=useEnd(x),e=c.end&&ue&&c.end>c.start&&c.end<ue?c.end:ue;   /* 2026-12-22 nTai：分兩天用車，「結束用車」填得比方案時數早就照填的寫（例：12/24 只寫 13:00-14:00） */
+  const D=[{d:x.date,s:c.start,e,main:true},...xDays(x)].sort((a,b)=>String(a.d+(a.s||'')).localeCompare(String(b.d+(b.s||''))));
   const F=x.bus?[]:(x.fleet||[]),n=F.length/D.length;D.forEach((z,i)=>{z.cars=F.length&&Number.isInteger(n)?F.slice(i*n,(i+1)*n):null});return D}   /* 台數是兩天加總，車隊由上到下照日期分；分不平均就不分 */
 /* 2026-12-22 nTai：分兩天用車的單，主要用車日的司機時間可以跟客人不同（「派車單的用車時間」drvTimeTxt，例：13:00-14:00）→ 派車單的流程結束時間、每天酬勞的時數跟著改；客人確認單不變 */
 function drvSpan(x){const m=String(x.drvTimeTxt||'').trim().match(/^(\d{1,2}:\d{2})\s*(?:am|pm)?\s*[-–~～]\s*(\d{1,2}:\d{2})\s*(?:am|pm)?$/i);const z=t=>t.padStart(5,'0');return m?{s:z(m[1]),e:z(m[2])}:null}
