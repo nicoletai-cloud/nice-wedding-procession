@@ -766,6 +766,7 @@ button:disabled,.btn:disabled{cursor:default}
         </table></div>
         <div id="eqWarn" style="margin-top:8px"></div>
         <label class="f wide" style="margin-top:8px">貴賓接送車聯絡人 <small>派車單貴賓接送車表格下方另列一個表格；例：女方主婚人 0912-533-388</small><input data-b="vipContact" id="vipContactIn" placeholder="沒有貴賓接送車就留空"></label>   <!-- 2026-12-10 Nicole -->
+        <label class="f wide" style="margin-top:8px">負責人不是出車司機 <small>填姓名和電話，確認單、派車單的「禮車負責人」改寫這位；兩台以上才有作用</small><input data-b="leadExt" id="leadExtIn" placeholder="負責人就是上面勾選的司機就留空；例：王小明 0912-345-678"></label>   <!-- 2026-12-24 nTai：12/24 司機換人，負責人仍是車頭 -->
       </div>
       <div class="card" hidden>
         <h3>TimeTree 行程 <small>標題＝客人顯示名稱，FB／IG 會註明；內容＝報價＋合約連結</small></h3>
@@ -2033,6 +2034,9 @@ function renderEq(){const el=$('eqWarn');if(!el||!o)return;{const r=$('eqSaveRow
     <label class="row" style="gap:8px;align-items:center;margin-top:8px;cursor:pointer"><input type="checkbox" id="eqOkChk" ${ok?'checked':''} style="width:20px;height:20px">已安排解決${ok&&k.at?`<span class="hint" style="margin:0">（${tm(k.at)} 標記）</span>`:''}</label>
     <input id="eqOkNote" placeholder="怎麼解決的，例：跟楊修誠借對講機 2 支、當天帶到集合地點" value="${esc(ok||chg?k.note||'':'')}" style="width:100%;margin-top:6px">
     <div class="row" id="eqSaveRow" hidden style="gap:8px;margin-top:6px;justify-content:flex-end"><span class="hint" style="margin:0 auto 0 0;color:var(--warn)">備註還沒儲存</span><button type="button" class="btn sm" id="eqCancel">取消</button><button type="button" class="btn sm pri" id="eqSave">儲存</button></div></div>`}
+/* 2026-12-24 nTai：負責人可以不是出車司機（o.leadExt＝姓名＋電話）；只有一台有司機時不套用（派車單表格會把唯一的司機當負責人而不列司機） */
+function leadX(x){const s=String(x&&x.leadExt||'').trim();if(!s||(x.fleet||[]).filter(f=>f&&String(f.driver||'').trim()).length<2)return null;const m=s.match(/^(.*?)[\s　]*(\+?\d[\d\-\s]{7,}\d)?$/)||[],n=(m[1]||'').trim();return n?{driver:n,phone:m[2]||''}:null}
+function bossOf(x){return leadX(x)||lead(x)}
 function lead(x){{const L=(x.fleet||[]).filter(f=>f&&f.lead);if(L.length>1)L.slice(1).forEach(f=>f.lead=false)}   /* 2026-11-20 Nicole：兩台裝置同時改負責人會合併成兩個負責人 → 只留第一個（派車單、機器人用的那個），畫面也跟著一致 */
   return x.fleet.find(f=>f.lead)||x.fleet.find(f=>f.role==='主禮車')||x.fleet[0]}
 
@@ -2114,12 +2118,12 @@ function dayContact(x,XD,main,lang){const c=x.c||{},nm=String(c.contact2||'').tr
   return '\n'+XD.map(z=>`${fmtMDW(z.d,lang)} ${md(z)===d?two:main}`).filter((v,i,a)=>a.indexOf(v)===i).join('\n')+(c3?`\n${c3}${String(c.rel3||'').trim()?`(${c.rel3.trim()})`:''} ${ph(c.phone3)}`.trimEnd():'')}
 /* 2026-12-22 nTai：這張單尾款都用匯款：確認單只寫匯款，派車單不寫收尾款、差額（還沒入帳也一樣）；客人之後選付現金或司機禮現場給，就照客人選的寫 */
 function drvXf(x){return !!x.drvXfer&&!x.balPaid&&x.balPlan!=='cash'&&x.balPlan!=='split'}
-function memoModel(x,who,lang){const t=MT[lang],r=calc(x),c=x.c,ld=lead(x)||{},XD=memoDays(x);
+function memoModel(x,who,lang){const t=MT[lang],r=calc(x),c=x.c,LX=leadX(x),ld=LX||lead(x)||{},XD=memoDays(x);
   const cname=contactName(x),crole=(c.role==='其他'||!String(c.role||'').trim())?((c.rel||'').trim()?`(${c.rel.trim()})`:''):`(${lang==='en'?(c.role==='新郎'?'Groom':'Bride'):lang==='ja'?(c.role==='新郎'?'新郎':'新婦'):c.role})`;
   const p=dparts(x.date);
   const zn=lang==='zh'&&zodNeed(x);
   const fwf=fleetWithFriends(x),nCar=fwf.filter(f=>!f.friend).length;   /* 2026-11-20 Nicole：三台車寫前導車、主禮車、伴娘車；超過三台，第三台起依車序寫「第三台、第四台…」 */
-  const fleet=fwf.map((f,_,__,ci=(f.friend?0:fwf.filter(z=>!z.friend).indexOf(f)+1))=>f.friend?{friend:true,role:lang==='zh'?f.role:roleName('親友車',lang),plate:frLabel(f,lang),driver:'',car:'',spec:'',phone:''}:({role:lang==='zh'&&nCar>3&&f.role==='伴娘車'&&ci>=3?`第${ZHN[ci]}台`:XD&&lang==='zh'?dayRole(x,(x.fleet||[])[ci-1]||f,XD):roleName(f.role,lang),vip:f.role==='貴賓接送車',plate:f.plate,emg:who==='drv'&&!x.drvNoEmg?emgLine(f):'',driver:(f.driver||'')+(f.lead?' '+t.lead:'')+(zn&&f.driver?(zodOfF(f)?` / 肖：${zodOfF(f)}`:(who==='drv'?' / 肖：未填':'')):''),car:noYr(f.up)&&noYr(f.up)!==MNAME[f.m]?`${noYr(f.up)}(升等)`:MNAME[f.m],spec:`${colorName(f.color||'',lang)} ${t.seats(f.seats||S.seats[f.m])}`.trim(),phone:ph(f.phone)}));
+  const fleet=fwf.map((f,_,__,ci=(f.friend?0:fwf.filter(z=>!z.friend).indexOf(f)+1))=>f.friend?{friend:true,role:lang==='zh'?f.role:roleName('親友車',lang),plate:frLabel(f,lang),driver:'',car:'',spec:'',phone:''}:({role:lang==='zh'&&nCar>3&&f.role==='伴娘車'&&ci>=3?`第${ZHN[ci]}台`:XD&&lang==='zh'?dayRole(x,(x.fleet||[])[ci-1]||f,XD):roleName(f.role,lang),vip:f.role==='貴賓接送車',plate:f.plate,emg:who==='drv'&&!x.drvNoEmg?emgLine(f):'',driver:(f.driver||'')+(f.lead&&!LX?' '+t.lead:'')+(zn&&f.driver?(zodOfF(f)?` / 肖：${zodOfF(f)}`:(who==='drv'?' / 肖：未填':'')):''),car:noYr(f.up)&&noYr(f.up)!==MNAME[f.m]?`${noYr(f.up)}(升等)`:MNAME[f.m],spec:`${colorName(f.color||'',lang)} ${t.seats(f.seats||S.seats[f.m])}`.trim(),phone:ph(f.phone)}));
   let pts=points(x).filter(pt=>pt.addr).map(pt=>({k:pt.k,title:lang==='zh'&&String((c[ptField(pt.k)+'T'])||'').trim()?String(c[ptField(pt.k)+'T']).trim():pt.k==='A'?t.meet:pt.k==='B'?t.wed:t.other,   /* 2026-10-20 地點類型可選 */addr:noFloor(pt.addr),label:pt.label,map:pt.map}));
   {/* 2026-10-20 Nicole：地址待定、或流程沒用到的地點不列出（例：繞圈單 B 待定） */const pk=(String(x.path||'')+' '+(x.flow||[]).map(f=>f&&f.seg||'').join(' ')).toUpperCase().match(/\b[A-Z]\b/g)||[];   /* 2026-10-21 Nicole：流程分段用到的地點也要列（例：前導車 B - C，流程代號沒寫 B） */pts=pts.filter(p=>p.k==='A'||(!/^(待定|未定|待確認|待補|[-—－])$/.test(String(p.addr).trim())&&(!pk.length||pk.includes(p.k))))}
   {/* 2026-10-19 A、B 同一地點：只列「A. 集合地點：地址(地點名稱)」，不寫男方家／女方家 */const nz=v=>String(v||'').replace(/[\s　]/g,'').replace(/[（]/g,'(').replace(/[）]/g,')').replace(/臺/g,'台'),A=pts.find(p=>p.k==='A'),B=pts.find(p=>p.k==='B');
@@ -2926,7 +2930,7 @@ document.addEventListener('change',e=>{if(e.target.dataset.fl&&e.target.dataset.
     if(v==='all'&&v!==pv&&o.balPlan==='split'&&calc(o).red&&!confirm(`客人選的是「尾款匯款、司機禮現場交給司機」，尾款應該是 ${money(calc(o).balance-calc(o).red)}（不含司機禮）。\n\n確定客人匯的是全額 ${money(calc(o).balance)}（含司機禮）？\n不確定請按取消，改選「客人已匯尾款，紅包現場給司機」。`)){document.querySelectorAll('.balMode').forEach(s=>s.value=pv);return}   /* 2026-11-20 Nicole：選尾款匯款＋司機禮現場的客人，不要誤標成含司機禮 */
     if(v!==pv&&!confirm(`尾款收款方式改成「${lb[v]}」？\n\n${o.pubAt?'派車單已經發到司機群組：按確定後，禮車助手會在群組通知禮車負責人。':'派車單還沒發到群組：只會更新派車單和確認單內容，不會通知司機。'}${v?'\n\n同時會用 LINE 通知客人「已收到尾款」。':''}`)){document.querySelectorAll('.balMode').forEach(s=>s.value=pv);return}}o.balPaid=!!v;if(o.balPaid&&!was)o.balPaidTs=Date.now();if(!o.balPaid)o.balPaidTs=0;o.balRed=v==='nored';o.balTrust=v==='trust';   /* 2026-11-19 Nicole：很信任或特別交代的客人（通常訂車人非新人），加時直接回報、現場不收款，額外款項用車後由客服聯繫 */o.balPaidAt=o.balPaid?`${d.getMonth()+1}/${d.getDate()}`:'';document.querySelectorAll('.balMode').forEach(s=>s.value=v);save();renderMemo();renderAll();toast(v==='trust'?'已標記：客人已匯尾款，加時回報、現場不收款':v==='all'?'已標記：客人已匯尾款＋紅包，司機只收加時':v==='nored'?'已標記：客人已匯尾款，司機現場收紅包':'已改回：司機現場收尾款');
     /* 2026-10-19 尾款入帳狀態改了：派車單自動更新；已在群組發佈過派車單 → 通知禮車負責人 */
-    {const x=o,r=calc(x),no=orderNo(x),ld=lead(x)||{},who=ld.driver?'禮車負責人['+ld.driver+']':'禮車負責人';memoDocsFor(x);
+    {const x=o,r=calc(x),no=orderNo(x),ld=bossOf(x)||{},who=ld.driver?'禮車負責人['+ld.driver+']':'禮車負責人';memoDocsFor(x);
       if(x.pubAt){const t=`📣 尾款收款更新｜${no} ${[x.c.groom,x.c.bride].filter(Boolean).join('&')}\n`+(v==='trust'?`客人已匯款尾款+司機禮，請${who}回報用車結束時間，現場不收費用，額外款項由公司統一處理`:v==='all'?'客人已匯尾款（含司機禮），現場不用收款，只收加時費用（如有）':v==='nored'?`客人已匯尾款，${who}當天只需收司機禮 ${money(r.red)}`:`尾款改回現場收取：請${who}當天向客人收取尾款 ${money(r.balance)}${r.red?'（含司機禮）':''}`);
         lgCall({op:'notice',keys:lgKeys(x),text:t}).then(j=>toast('已在「'+(j.name||'司機群組')+'」通知尾款收款更新')).catch(err=>alert('司機群組通知沒送出，請自己告知禮車負責人：\n\n'+t+'\n\n（'+(err&&err.message||err)+'）'))}
       /* 2026-10-22 Nicole：確認收到尾款 → 同時通知客人 */
@@ -3214,7 +3218,7 @@ function meetPlace(c){const h=hotelName(c);if(h)return h;const a=String(c.meet||
 /* 2026-10-22 Nicole：10/26 以後的群組名稱改成「日期 縣市 新郎名字 代碼」（只寫縣市、不寫區，客人改地點比較不會變） */
 function meetCounty(c){for(const v of [c.meet,c.wed]){const k=countyOf(String(v||''));if(k)return k}return ''}
 function lgName(x){const c=x.c||{},p=dparts(x.date);if(String(x.date||'')>='2026-10-26'){const g=String(c.groom||c.bride||'').trim();return [p?p.m+'/'+p.d:'',meetCounty(c)||meetPlace(c),g,tripCode(x)].filter(Boolean).join(' ')}return [p?p.m+'/'+p.d:'',meetPlace(c),tripCode(x)].filter(Boolean).join(' ')}
-function lgMsg(x){const c=x.c,p=dparts(x.date),L=x.memoLinks||{},ld=lead(x)||{};
+function lgMsg(x){const c=x.c,p=dparts(x.date),L=x.memoLinks||{},ld=bossOf(x)||{};
   const cars=x.fleet.map(f=>[`${f.role}｜${noYr(f.up)&&noYr(f.up)!==MNAME[f.m]?noYr(f.up)+'(升等)':MNAME[f.m]} ${f.color||''}｜${f.plate||'—'}`,`　${f.driver||'（未派）'}${f.lead?'（負責人）':''} ${ph(f.phone)}`.trimEnd(),f.emg?`　緊急聯絡：${ph(f.emg)}`:''].filter(Boolean).join('\n'));
   /* 2026-10-20 Nicole：群組訊息改成精簡版（行程＋負責人＋回覆收到） */
   return [`提供行程及注意事項：${L.drv||'（按「複製訊息」會自動產生連結）'}`,`本次任務由 @${ld.driver||'負責人'} 主責，請全力配合`,'','請大家看完派車單回覆「收到」，當天出發前在群組報到，謝謝！'].join('\n')}
@@ -4254,7 +4258,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
    case 'btnShuttle':{o=newOrder();o.bus=true;o.shuttle=true;o.shuttleBus=false;o.shTrip='one';o.red=false;o.busLines=[{m:'43',q:0,p:0},{m:'26',q:0,p:0},{m:'c:',q:0,p:0}];DB.orders[o.id]=o;syncFleet();save();loadOrder();showTab('quote');{const ms=$('moreSheet');if(ms)ms.hidden=true}setTimeout(()=>{const f=$('q_chat');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});try{f.focus({preventScroll:true})}catch(_){}}},150);toast('已建立婚宴貴賓接送單');break}   /* 2026-11-12 Nicole：婚宴貴賓接送單 */
    case 'btnBus':{o=newOrder();o.bus=true;o.red=false;DB.orders[o.id]=o;syncFleet();save();loadOrder();showTab('quote');{const ms=$('moreSheet');if(ms)ms.hidden=true}setTimeout(()=>{const f=$('q_chat');if(f){f.scrollIntoView({behavior:'smooth',block:'center'});try{f.focus({preventScroll:true})}catch(_){}}},150);toast('已建立遊覽車接駁單');break}   /* 2026-10-28 Nicole：遊覽車接駁單 */
    case 'btnAlbum':{albumPicker();break}
-   case 'btnDup':{const n=clone(o);n.id=newOrder().id;n.sample=false;n.xdays=[];n.seq='';n._seqKey='';n._seq='';n.c=Object.assign(newOrder().c,{});n.fleet=n.fleet.map(f=>Object.assign(f,{plate:'',driver:'',phone:''}));Object.assign(n,{paid:false,drvXfer:false,paidAt:'',paidTs:'',contractUrl:'',memoLinks:null,driveFolder:'',inqAt:Date.now(),orderedAt:'',followAt:'',lost:false,formAt:'',cfSentAt:'',cfDoneAt:'',cfSchedAt:'',revAskAt:'',revLinkAt:'',revSkip:false,photoSentAt:'',carHead:'',balPaid:false,settled:false,sent:[],quotes:[],need:clone(newOrder().need)});o=n;DB.orders[o.id]=o;save();loadOrder();showTab('quote');{const ms=$('moreSheet');if(ms)ms.hidden=true}try{window.scrollTo(0,0)}catch(_){}toast('已複製車款與價格到新訂單');break}
+   case 'btnDup':{const n=clone(o);n.id=newOrder().id;n.sample=false;n.xdays=[];n.seq='';n._seqKey='';n._seq='';n.c=Object.assign(newOrder().c,{});n.leadExt='';n.fleet=n.fleet.map(f=>Object.assign(f,{plate:'',driver:'',phone:''}));Object.assign(n,{paid:false,drvXfer:false,paidAt:'',paidTs:'',contractUrl:'',memoLinks:null,driveFolder:'',inqAt:Date.now(),orderedAt:'',followAt:'',lost:false,formAt:'',cfSentAt:'',cfDoneAt:'',cfSchedAt:'',revAskAt:'',revLinkAt:'',revSkip:false,photoSentAt:'',carHead:'',balPaid:false,settled:false,sent:[],quotes:[],need:clone(newOrder().need)});o=n;DB.orders[o.id]=o;save();loadOrder();showTab('quote');{const ms=$('moreSheet');if(ms)ms.hidden=true}try{window.scrollTo(0,0)}catch(_){}toast('已複製車款與價格到新訂單');break}
    case 'btnDel':{const h=$('delHint'),reset=()=>{delStep=0;t.textContent='🗑 刪除此訂單';h.textContent=''};clearTimeout(delTimer);
      if(Date.now()-delArm>8000)delStep=0;delArm=Date.now();delStep++;
      if(delStep===1){t.textContent='確認刪除 '+orderNo(o)+'？';h.textContent='刪除後整張訂單（報價、合約、派車、memo）都會消失，無法復原。';delTimer=setTimeout(reset,8000);break}
