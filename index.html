@@ -478,7 +478,7 @@ button:disabled,.btn:disabled{cursor:default}
             <label class="f">客人顯示名稱（LINE / FB / IG）<input id="q_chat" data-b="c.chatName" placeholder="對話裡的名字"></label>
             <label class="f">聯絡管道<select id="q_ch" data-b="c.channel"><option value="LINE">官方 LINE</option><option value="私人LINE">私人 LINE（我的個人帳號）</option><option>FB</option><option>IG</option><option value="其他">私客其他管道（電話、簡訊等）</option></select></label>
             <label class="f wide">官方 LINE 聊天室網址 <small class="hint" style="margin:0">機器人比對不到客人時，到 chat.line.biz 打開這位客人的聊天室，把網址貼上</small><input id="q_linechat" data-b="c.lineChat" placeholder="https://chat.line.biz/…/chat/U…" autocomplete="off"><small class="hint" id="q_ibuid" style="margin:4px 0 0;display:none"></small></label>
-            <div class="f" style="grid-column:1/-1"><span>同一組新人的其他對話 <small class="hint" style="margin:0">FB／IG／另一個 LINE，機器人會認成同一組客人</small></span><div id="q_chats"></div><div><button class="btn sm" id="btnChatAdd" type="button">＋ 加對話</button></div></div>
+            <div class="f" style="grid-column:1/-1"><span>同一組新人的其他對話 <small class="hint" style="margin:0">FB／IG／另一個 LINE，機器人會認成同一組客人</small></span><div id="q_chats"></div><div><button class="btn sm" id="btnChatAdd" type="button">＋ 加對話</button></div><div class="row" id="q_lnst" style="gap:8px;margin-top:6px" hidden></div></div>
             <label class="f">用車日期<input type="date" id="q_date" data-b="date"></label>
             <div class="f" style="grid-column:1/-1" id="q_xdays"></div>   <!-- 2026-12-22 nTai：同一張單有第二個用車日 -->
             <label class="f noBus">用車時數
@@ -3136,7 +3136,7 @@ function paidText(x){const tips=['我們會在用車前一週再次與您核對�
   tips.push('為安全起見，請勿從禮車上丟擲或施放鞭炮；如需施放，請於禮車停妥後在路邊施放，並與車輛保持距離。');
   const hi=typeof rmHi==='function'?rmHi(x):'您好';
   if(x.ctRenewAt||x.ctVoidAt){const u=signUrlOf(x)||(x.contractUrl||'').trim()||'（請貼上合約連結）';return [(hi==='您好'?'':hi+'🧡 ')+'合約內容已更新，原本的合約已作廢，請以這份新合約為準'+(signUrlOf(x)?'，點開以下連結確認後按下方「簽名完成合約」完成線上簽署：':'：'),u].join('\n')}   /* 2026-11-19 Nicole：重新產生的合約只告知更新，不再重述注意事項 */
-  return [(hi==='您好'?'':hi+'🧡 ')+(signUrlOf(x)?'已經收到訂金，請點開以下連結確認合約內容，並按下方「簽名完成合約」完成線上簽署：':'已經收到訂金，合約提供您留存：'),signUrlOf(x)||(x.contractUrl||'').trim()||'（請貼上合約連結）','',...tips.map((t,i)=>`${i+1}.${t}`)].join('\n')}
+  return [(hi==='您好'?'':hi+'🧡 ')+(signUrlOf(x)?'已經收到訂金，請點開以下連結確認合約內容，並按下方「簽名完成合約」完成線上簽署：':'已經收到訂金，合約提供您留存：'),signUrlOf(x)||(x.contractUrl||'').trim()||'（請貼上合約連結）','',...tips.map((t,i)=>`${i+1}.${t}`)].join('\n')+lnTail(x)}
 /* 後台入帳（paidAt=已入帳）等路徑不會設 ttDone；10/5 之後收訂的單一律當作還沒填 TimeTree */
 /* 2026/10/9 起不再用 TimeTree（行程改看 Google 日曆，由機器人自動寫入）；要恢復把 TT_ON 改成 true */
 const TT_ON=false;
@@ -3166,10 +3166,19 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fcall]');i
 function renderCallCheck(){renderFleetCall();const gc=$('grpCode');if(gc){const c=o&&!o.sample?findCode(o):'';gc.hidden=!c;gc.textContent='代碼 '+c}const el=$('callCheck');if(!el)return;if(!o.paid){el.hidden=true;return}el.hidden=false;
   el.innerHTML=`<span class="chip">車趟代碼 <b>${esc(tripCode(o))}</b></span><button class="btn sm" id="btnCopyTrip">複製代碼</button>`+(o.callAt?`<span class="chip">✅ 主禮車司機已電話聯絡新人（${callTime(o.callAt)} 回報）</span><button class="btn sm" id="btnCallUndo">改回未聯絡</button>`
     :`<b style="color:#A0453A">☎️ 主禮車司機還沒回報聯絡新人</b><span class="hint" style="margin:0">用車前一天 12:00 前要回報</span><button class="btn sm pri" id="btnCallDone">已聯絡新人</button>`)}
-function renderPaidAck(){renderTTCheck();renderCallCheck();const el=$('outPaidAck'),h=$('paidAckHint');if(!el)return;const nf=o.paid&&stageOf(o)==='noform';
-  if(nf){const t=(rmTexts(o).find(z=>z.k==='noform')||{}).t;el.textContent=t||'已確認收到訂金，謝謝🧡\n麻煩再幫我們填寫訂車表單，填完我們就會提供合約：\n'+formLink(o);
+/* 2026-12-24 nTai：FB／IG 成交的客人付完訂金就請他加官方 LINE；連結打開後按「傳送」，機器人會用代碼把 LINE 綁到這張單（GAS lnClaim_），之後的訊息都走 LINE */
+function lnLinked(x){const c=(x&&x.c)||{};return !!(c.lineAt||String(c.lineChat||'').trim()||(c.chats||[]).some(z=>z&&(z.ch||'LINE')==='LINE'&&String(z.name||'').trim()))}
+function lnNeed(x){const c=(x&&x.c)||{};return !!(x&&!x.sample&&!x.partner&&x.paid&&x.date&&(c.channel==='FB'||c.channel==='IG')&&!lnLinked(x))}
+function lnLink(x){const p=dparts(x.date);return 'https://love.niceweddingcar.com/line?d='+p.m+'/'+p.d+'&c='+encodeURIComponent(findCode(x))}
+const lnAsk=x=>'後續的行程確認和司機資訊會從官方 LINE 傳給您，請點以下連結加入，打開後直接按「傳送」就可以了：\n'+lnLink(x);
+const lnTail=x=>lnNeed(x)?'\n\n'+lnAsk(x):'';
+function renderLnSt(){const el=$('q_lnst');if(!el)return;const c=(o&&o.c)||{},meta=o&&!o.sample&&!o.partner&&o.paid&&(c.channel==='FB'||c.channel==='IG');el.hidden=!meta;if(!meta){el.innerHTML='';return}
+  el.innerHTML=lnLinked(o)?'<span class="chip">✅ 已連到官方 LINE</span>':'<b style="color:#A0453A">⚠️ '+esc(c.channel)+' 客人還沒加官方 LINE</b><button class="btn sm" id="btnLnCopy" type="button">複製 LINE 邀請</button>'}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#btnLnCopy');if(!b||!o)return;e.preventDefault();copy((rmHi(o)==='您好'?'您好🧡 ':rmHi(o)+'🧡 ')+lnAsk(o),b)});
+function renderPaidAck(){renderTTCheck();renderLnSt();renderCallCheck();const el=$('outPaidAck'),h=$('paidAckHint');if(!el)return;const nf=o.paid&&stageOf(o)==='noform';
+  if(nf){const t=(rmTexts(o).find(z=>z.k==='noform')||{}).t;el.textContent=t||'已確認收到訂金，謝謝🧡\n麻煩再幫我們填寫訂車表單，填完我們就會提供合約：\n'+formLink(o);el.textContent+=lnTail(o);
     h.innerHTML='<b style="color:#A0453A">⚠️ 客人還沒填訂車表單</b>：上面這則已附表單連結，複製傳給客人。客人填完表單後，再到「3 合約」產生合約。'}
-  else{el.textContent='已確認收到訂金，後續提供合約給您';h.textContent='傳合約給客人：到「3 合約」分頁預覽，確認內容後就會出現可複製的訊息。'}}
+  else{el.textContent='已確認收到訂金，後續提供合約給您'+lnTail(o);h.textContent='傳合約給客人：到「3 合約」分頁預覽，確認內容後就會出現可複製的訊息。'}}
 const ctOk={};
 /* 已完成線上簽署：合約分頁直接顯示簽好的 PDF（用 pdf.js 畫成跟原始合約一樣的紙張；讀不到時改用 Google 雲端硬碟預覽） */
 let showDraft={};const pdfCache={};
