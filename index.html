@@ -2818,7 +2818,7 @@ function renderConfirmResult(r){const b=$('confirmResult');if(!r){b.innerHTML=''
    (o._suggestH?`<div class="row" style="margin-top:8px"><button class="btn sm" id="btnApplyH">合約時數改成 ${hrsLabel(o._suggestH)}</button></div>`:'')+
    `<p class="hint">流程已依回覆重排；司機派車單和禮車服務確認單已更新，請到「行前」頁的禮車流程檢查時間。</p>`}
 function applyForm(res){const c=o.c;let n=0;o.sample=false;const set=(k,v)=>{if(v){c[k]=v;n++}};
-  {const fv=String(res.foundVia||'').trim();if(fv){o.src=o.src||{};if(!o.src.from){const M={'Instagram':'IG','Facebook':'FB','婚顧／婚禮廠商介紹':'婚顧／廠商介紹'},KN=['Google 搜尋／地圖','IG','FB','婚顧／廠商介紹','朋友介紹','網路文章／論壇','AI 推薦'],v=M[fv]||fv;if(KN.indexOf(v)>=0)o.src.from=v;else{o.src.from='其他';o.src.fromNote=fv}n++}}}
+  {const fv=String(res.foundVia||'').trim();if(fv){o.src=o.src||{};if(!o.src.from){const M={'Instagram':'IG','Facebook':'FB','婚顧／婚禮廠商介紹':'婚顧／廠商介紹'},KN=['Google 搜尋／地圖','IG','FB','Threads','婚顧／廠商介紹','朋友介紹','網路文章／論壇','AI 推薦'],v=M[fv]||fv;if(KN.indexOf(v)>=0)o.src.from=v;else{o.src.from='其他';o.src.fromNote=fv}n++}}}
   set('groom',res.groom);set('bride',res.bride);
   if(res.role){if(/新郎/.test(res.role))c.role='新郎';else if(/新娘/.test(res.role))c.role='新娘';else{c.role='其他';c.contact=res.role;if(res.rel)c.rel=res.rel}n++}
   set('phone',res.phone);set('start',normTime(res.start));set('end',normTime(res.end));
