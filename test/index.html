@@ -728,7 +728,7 @@ button:disabled,.btn:disabled{cursor:default}
         <h3>找司機訊息 <small>貼司機群組；不同車款分開找</small></h3>
         <div class="row" style="gap:12px;margin-bottom:8px;flex-wrap:wrap"><div class="seg" id="findM"></div><label class="row" style="gap:6px;font-size:0.867rem;color:var(--muted)"><input type="checkbox" id="findMain" style="width:auto"> 主禮車（備註車頭彩／門把彩／對講機）</label><label class="row" style="gap:6px;font-size:0.867rem;color:var(--muted)"><input type="checkbox" id="findHead" style="width:auto"> 找車頭（酬勞只寫總價，車頭自行分配）</label></div>   <!-- 2026-12-19 Nicole：找車頭 -->
         <div class="row" style="gap:14px;margin-bottom:8px;flex-wrap:wrap;font-size:0.867rem"><span class="hint" style="margin:0">條件：</span><label class="row" style="gap:6px"><input type="checkbox" data-freq="noMulti" style="width:auto"> 勿多元</label><label class="row" style="gap:6px"><input type="checkbox" data-freq="oem" style="width:auto"> 原廠車漆</label><label class="row" style="gap:6px"><input type="checkbox" data-freq="multiOk" style="width:auto"> 多元可</label></div>
-        <div class="row" style="justify-content:space-between;margin-bottom:8px"><span></span><button class="btn sm pri" data-copy="outFind">複製</button></div>
+        <div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="btn sm" type="button" id="btnBfHere" title="同一天有好幾張單要找司機時，一起產生一則訊息">多張單找司機</button><button class="btn sm pri" data-copy="outFind">複製</button></div>   <!-- 2026-12-24 nTai：每張訂單的派車頁也能開多張單找司機 -->
         <div id="findHrsWarn" class="hint" hidden style="margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#fbeee6;color:#8a3a1a"></div>
         <pre class="out" id="outFind"></pre>
       </div>
@@ -4929,6 +4929,7 @@ document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#
 {const _raMk=renderAll;renderAll=function(){_raMk.apply(this,arguments);markTabs()}}
 document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
   if(t.closest('.nextStep [data-tab]')){setTimeout(()=>{try{window.scrollTo(0,0)}catch(_){}},0);return}
+  if(t.closest('#btnBfHere')){const m=$('bfModal');if(m&&o){$('bfDate').value=o.date||'';['bfModel','bfColor','bfArea'].forEach(id=>{$(id).value=''});$('bfOpen').checked=true;bfKey='';renderBatchFind();m.hidden=false;m.scrollTop=0}return}   /* 2026-12-24 nTai：派車頁開啟，日期自動帶這張單的用車日 */
   if(t.closest('#btnBfOpen')){const m=$('bfModal');if(m){m.hidden=false;const ms=$('moreSheet');if(ms)ms.hidden=true}return}
   if(t.closest('#bfClose')||t.id==='bfModal'){const m=$('bfModal');if(m)m.hidden=true}});
 /* 2026-10-28 Nicole：遊覽車行程列（時間／上車／中停／下車），可新增、刪除 */
