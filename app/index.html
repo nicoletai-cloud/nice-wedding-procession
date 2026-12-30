@@ -572,7 +572,9 @@ function seen(q,j){if(!j)return;if(q.action==='sync'){if(!j.ok)return;for(const 
  else if(q.action==='airPull'&&j.ok){for(const id in j.drvSt||{})ACK[id]=j.drvSt[id];airRead(j.orders,j.deleted)}else if(q.action==='syncAir'&&j.ok)airRead(q.orders);else if(q.action==='airDelete'&&j.ok){for(const id of q.ids||[])delete AO[id];airRead()}
  else if(/^inbox/.test(q.action)&&j.inbox)inRead(j.inbox)}
 let rT=0;function redraw(){clearTimeout(rT);rT=setTimeout(()=>{build();paint()},120)}
-addEventListener('storage',e=>{if(e.key==='nwcw_orders'||e.key==='nwcw_settings')wedRead()});
+/* 配對完成: 自動從操作畫面回到新版首頁 */
+function paired(){loadAll();if(dead)return;if(view==='eng'&&eng==='wed'){eno++;eng='';go('home')}toast('配對完成，訂單下載中…')}
+addEventListener('storage',e=>{if(e.key==='nwcw_settings'&&dead&&key()){paired();return}if(e.key==='nwcw_orders'||e.key==='nwcw_settings')wedRead()});
 async function pull(k,action){const c=key();if(!c)return;ST[k]={...ST[k],on:1,err:''};note();const ac=new AbortController(),t=setTimeout(()=>ac.abort(),6e4);
  try{const r=await fetch(c.u,{method:'POST',signal:ac.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:c.k,action})}),j=await r.json();if(!j.ok)throw 0;ST[k]={at:Date.now()};seen({action},j)}catch{ST[k]={at:ST[k].at,err:'這次沒有讀到，等一下會自動再試。'}}clearTimeout(t);note()}
 function wedSync(){const d=ed('wed');if(d&&!busyT())d.getElementById('btnSync')?.click()}
@@ -580,7 +582,7 @@ const busyT=()=>{const a=ed('wed')?.activeElement;return view==='eng'&&eng==='we
 let tI=0,tA=0,tW=0;
 function loadAll(){dead=key()?'':'這台裝置還沒設定同步。按下面的「設定這台裝置」，畫面會出現 6 位數配對碼。';if(dead){note();rows();if(VW[view])page();return}const n=Date.now();tI=tA=tW=n;if(FR.wed)wedSync();else{frame('wed');setTimeout(()=>{if(!ST.wed?.at)wedSync()},2e4)}pull('inbox','inbox');pull('air','airPull')}
 /* 看著頁面時: 客人名單 1 分鐘, 訂單和機場 5 分鐘 */
-setInterval(()=>{if(document.hidden)return;if(!key())return;if(dead){loadAll();return}const n=Date.now();if(n-tI>6e4){tI=n;pull('inbox','inbox')}if(n-tA>3e5){tA=n;pull('air','airPull')}if(n-tW>3e5){tW=n;wedSync()}},5e3);
+setInterval(()=>{if(document.hidden)return;if(!key())return;if(dead){paired();return}const n=Date.now();if(n-tI>6e4){tI=n;pull('inbox','inbox')}if(n-tA>3e5){tA=n;pull('air','airPull')}if(n-tW>3e5){tW=n;wedSync()}},5e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-tI>3e4){tI=Date.now();pull('inbox','inbox')}});
 /* 把整理好的文字開成新單: 用原系統的「新訂單」和「帶入欄位」 */
 async function newFrom(text){await openE({a:'wed',btn:'btnNew',then:async(D,w)=>{await wait(250);D.querySelector('#tabs button[data-tab="contract"]')?.click();const p=D.getElementById('pasteBox');if(!p){toast('找不到貼上的欄位');return}p.value=text;p.dispatchEvent(new w.Event('input',{bubbles:true}));D.getElementById('btnParse')?.click();await wait(200);D.querySelector('#tabs button[data-tab="quote"]')?.click();toast('已開新單並帶入，請核對')}})}
