@@ -2128,7 +2128,8 @@ function halfSplit(x,fleet,flow,fwf,vipSeg){const F=(x.flow||[]).filter(f=>(f.t|
     /* 車序可寫「新人主禮車」，流程寫「主禮車」也對得到；對不到任何一台就列全部，不要漏車 */
     let cars=all?fleet:fleet.filter((m,i)=>{const r=String((fwf[i]||{}).role||'').trim();return W.some(w=>m.role===w||r===w||(isMainR(w)&&isMainR(r)))});if(!cars.length)cars=fleet;
     const t0=F[ix[0]].t,g=inH(c.start)&&ok({t:c.start})?(c.gather||addMin(c.start,-20)):addMin(t0,-20);
-    return{name:n,t:ap(t0),gather:ap(g),cars,flow:ix.map(i=>flow[i])}});
+    const at=(String(F[ix[0]].seg||'').trim().match(/^[A-Z](?![A-Za-z])/)||[''])[0];   /* 2026-12-30 nTai：集合寫出地點代號，例「07:40am A 集合」 */
+    return{name:n,t:ap(t0),gather:`${ap(g)}${at?' '+at:''} 集合`,cars,flow:ix.map(i=>flow[i])}});
   return out.every(Boolean)?out:null}
 function memoModel(x,who,lang){const t=MT[lang],r=calc(x),c=x.c,LX=leadX(x),ld=LX||lead(x)||{},XD=memoDays(x);
   const cname=contactName(x),crole=(c.role==='其他'||!String(c.role||'').trim())?((c.rel||'').trim()?`(${c.rel.trim()})`:''):`(${lang==='en'?(c.role==='新郎'?'Groom':'Bride'):lang==='ja'?(c.role==='新郎'?'新郎':'新婦'):c.role})`;
@@ -2234,7 +2235,7 @@ function memoText0(m,maps){const t=m.t,L2=[];
     const pl=p.map&&!isRouteUrl(p.map);L2.push(m.who==='cust'?`${p.k}. ${p.title}：${pl?`[${q.a}](${p.map})`:q.a}${q.s}`:`${p.k}. ${p.title}：${q.a}${q.s}`+(pl?`\n導航定位：${p.map}`:''));if(maps)L2.push(mapUrl(p.addr))});
   const routes=m.pts.filter(p=>p.map&&isRouteUrl(p.map)).map(p=>p.map);
   if(m.route)L2.push(`${t.route}：${m.route}`);
-  if(half)half.forEach(h=>L2.push('',`【${h.name}】${h.t} 出發，${h.gather} 集合`,...h.cars.map(fLine),`${t.flow}：`,...h.flow));   /* 2026-12-30 nTai：地點列在上午、下午表格上面 */
+  if(half)half.forEach(h=>L2.push('',`【${h.name}】${h.gather}，${h.t} 出發`,...h.cars.map(fLine),`${t.flow}：`,...h.flow));   /* 2026-12-30 nTai：地點列在上午、下午表格上面 */
   else L2.push('',`${t.flow}：${m.path||''}`,...m.flow);
   /* 2026-12-10 Nicole：禮車流程緊接車隊表格（網頁版併成表格的「行程」欄）；下面是貴賓接送車表格：車序｜車號｜車款｜行程，再一列司機、一列聯絡人 */
   if(vips.length){L2.push(...fLines,'');const dl=m.t===MT.en?'Driver':m.t===MT.ja?'ドライバー':'司機',cl=m.t===MT.en?'Contact':m.t===MT.ja?'連絡先':'聯絡人';
