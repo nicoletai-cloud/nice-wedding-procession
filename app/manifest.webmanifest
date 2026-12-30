@@ -1,0 +1,17 @@
+{
+  "id": "/nice-wedding-procession/app/",
+  "name": "好好禮車新系統",
+  "short_name": "好好禮車新版",
+  "description": "好好禮車｜禮車、機場、司機、訂單、對話放在同一個畫面",
+  "lang": "zh-TW",
+  "start_url": "/nice-wedding-procession/app/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#8f6226",
+  "icons": [
+    { "src": "/nice-hub/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/nice-hub/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/nice-hub/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
