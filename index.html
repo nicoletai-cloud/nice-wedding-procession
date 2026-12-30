@@ -1434,8 +1434,10 @@ function sampleOrder(){const o=newOrder();Object.assign(o,{sample:true,cityA:'�
 let DB=store('nwcw_orders');
 if(!DB||!DB.orders||!Object.keys(DB.orders).length){const s=sampleOrder();DB={cur:s.id,orders:{[s.id]:s}}}
 let o=DB.orders[DB.cur]||Object.values(DB.orders)[0];
+/* 2026-12-30 nTai：大日子司機提早 30 分鐘集合（平常 20 分鐘）；要加日期就加一列 */
+function gatherLead(d){return({'2027-01-17':30})[String(d||'').slice(0,10)]||20}
 function migrate(x){const d=newOrder();if(!x.need)x.need=clone(d.need);else for(const k in d.need)if(x.need[k]===undefined)x.need[k]='';if(x.paid===undefined)x.paid=false;if(x.orderedAt===undefined)x.orderedAt=x.updated||Date.now();if(!x.src)x.src={vendor:'',ref:'',rate:''};for(const k in d){if(x[k]===undefined)x[k]=clone(d[k])}for(const k in d.c){if(x.c[k]===undefined)x.c[k]=d.c[k]}for(const k in d.lang){if(!x.lang[k])x.lang[k]='zh'}
-  (x.fleet||[]).forEach(f=>{if(f.emg===undefined)f.emg='';const m=(f.phone||'').match(/^(.*?)\s*[（(]\s*緊急聯絡人?\s*[:：]?\s*([^）)]*)[）)]\s*$/);if(m){f.phone=m[1].trim();if(!f.emg)f.emg=m[2].trim()}f.phone=fixTel(f.phone);f.emg=fixTel(f.emg)});if(x.c&&/^\d{1,2}:\d{2}$/.test(x.c.start||'')&&!x.c.gather){const [h,mi]=x.c.start.split(':').map(Number),t=(h*60+mi-20+1440)%1440;x.c.gather=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');x._autoG=x.c.gather}return x}
+  (x.fleet||[]).forEach(f=>{if(f.emg===undefined)f.emg='';const m=(f.phone||'').match(/^(.*?)\s*[（(]\s*緊急聯絡人?\s*[:：]?\s*([^）)]*)[）)]\s*$/);if(m){f.phone=m[1].trim();if(!f.emg)f.emg=m[2].trim()}f.phone=fixTel(f.phone);f.emg=fixTel(f.emg)});if(x.c&&/^\d{1,2}:\d{2}$/.test(x.c.start||'')&&!x.c.gather){const [h,mi]=x.c.start.split(':').map(Number),t=(h*60+mi-gatherLead(x.date)+1440)%1440;x.c.gather=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');x._autoG=x.c.gather}return x}
 /* 手機號碼被試算表吃掉開頭 0（例 933339130）→ 自動補 0 */
 function fixTel(v){const t=String(v==null?'':v).trim();return /^9\d{2}[-\s]?\d{3}[-\s]?\d{3}$/.test(t)?'0'+t:(v==null?'':v)}
 Object.values(DB.orders).forEach(migrate);
@@ -1633,7 +1635,7 @@ function formAutoOne(x,fd){if(x.bus)return busFormAuto(x,fd);const res=fdRes(fd)
   Object.keys(LB).forEach(k=>{const a=c[k],b=tc[k];if(emp(b))return;const unk=k==='caneAns'||k==='decoAns'?(emp(a)||a==='待確認'):emp(a);
     if(unk){if(a!==b){c[k]=b;fills.push(LB[k]);const L=k+'L';if(/^(meet|wed|o\d)$/.test(k)&&!emp(tc[L]))c[L]=tc[L]}}
     else if(nz(a)!==nz(b)&&!((k==='caneAns'||k==='decoAns')&&b==='待確認'))diffs.push(`${LB[k]}：合約「${a}」／客人填「${b}」`)});
-  if(emp(c.gather)&&c.start){c.gather=addMin(c.start,-20);x._autoG=c.gather}
+  if(emp(c.gather)&&c.start){c.gather=addMin(c.start,-gatherLead(x.date||t.date));x._autoG=c.gather}
   if(!x.cityA&&t.cityA)x.cityA=t.cityA;if(!x.cityB&&t.cityB)x.cityB=t.cityB;
   if(t.src&&t.src.from&&!(x.src&&x.src.from)){x.src=Object.assign(x.src||{},{from:t.src.from});if(t.src.fromNote)x.src.fromNote=t.src.fromNote}
   if((!x.flow||!x.flow.length||x.flow.every(f=>!f.t))&&t.flow&&t.flow.some(f=>f.t)){x.flow=t.flow;if(t.path)x.path=t.path}
@@ -2127,7 +2129,7 @@ function halfSplit(x,fleet,flow,fwf,vipSeg){const F=(x.flow||[]).filter(f=>(f.t|
     const ws=ix.map(i=>String(F[i].who||'').split(/[+＋、,，\s]+/).map(z=>z.trim()).filter(Boolean)),all=ws.some(w=>!w.length||w.includes('全車隊')),W=ws.flat();
     /* 車序可寫「新人主禮車」，流程寫「主禮車」也對得到；對不到任何一台就列全部，不要漏車 */
     let cars=all?fleet:fleet.filter((m,i)=>{const r=String((fwf[i]||{}).role||'').trim();return W.some(w=>m.role===w||r===w||(isMainR(w)&&isMainR(r)))});if(!cars.length)cars=fleet;
-    const t0=F[ix[0]].t,g=inH(c.start)&&ok({t:c.start})?(c.gather||addMin(c.start,-20)):addMin(t0,-20);
+    const t0=F[ix[0]].t,g=inH(c.start)&&ok({t:c.start})?(c.gather||addMin(c.start,-gatherLead(x.date))):addMin(t0,-gatherLead(x.date));
     const at=(String(F[ix[0]].seg||'').trim().match(/^[A-Z](?![A-Za-z])/)||[''])[0];   /* 2026-12-30 nTai：集合寫出地點代號，例「07:40am A 集合」 */
     /* 2026-12-30 nTai：最上面的用車時間也分兩段；合約時段照寫起訖，另外半天只寫出發時間（結束時間沒有資料，不推算） */
     const ow=(x.extras||[]).some(e=>/單程/.test(String(e.n||'')))?'單程':'',wn=all?'':[...new Set(W)].join('＋');
@@ -2174,7 +2176,7 @@ function memoModel(x,who,lang){const t=MT[lang],r=calc(x),c=x.c,LX=leadX(x),ld=L
     const back=r.balance-r.dsum;if(r.mon){if(r.dok&&r.dsum>r.onsite)pay.push('',`差額 ${money(r.dsum-r.onsite)} 由公司匯款`)}else if(x.balPaid)pay.push('',(x.balRed&&r.red?'酬勞扣除紅包後當日由公司匯款':'酬勞當日由公司匯款')+'(婚禮日公司會比較忙，若次日上午仍未收到匯款請主動詢問)'+(postX(x).length?`；現場另收的 ${money(sumX(x,postX(x)))} 匯回公司`:''),...(postX(x).length?paybackBank():[]));else if(drvXf(x))pay.push('','酬勞當日由公司匯款(婚禮日公司會比較忙，若次日上午仍未收到匯款請主動詢問)');else if(!r.mon&&r.dok&&back>0)pay.push('',`匯回 ${money(back)}`,...paybackBank());else if(!r.mon&&r.dok&&back<0)pay.push('',`差額 ${money(-back)} 由公司匯款`);
     /* 2026-11-11 Nicole：只有車頭的群組，款項放在派車單最下面：收尾款＋加時方式與每台加時費＋匯回，不列每台酬勞（上面已略過），不再另外複製 */
   }
-  return{payHead,half,who,no:orderNo(x),wd:p?`${p2(p.m)}/${p2(p.d)}`:'--/--',dateLine:XD?XD.map(z=>`${fmtMDW(z.d,lang)} ${z.main&&who==='drv'&&String(x.drvTimeTxt||'').trim()?String(x.drvTimeTxt).trim():z.s?ap(z.s)+(z.e?'-'+ap(z.e):''):''}`.trim()).join('\n'):(who==='drv'&&String(x.drvTimeTxt||'').trim())?`${fmtMDW(x.date,lang)} ${String(x.drvTimeTxt).trim()}`:half?half.map(h=>`${fmtMDW(x.date,lang)} ${h.name} ${h.span}`).join('\n'):`${fmtMDW(x.date,lang)} ${ap(c.start)}-${ap(useEnd(x))}`,gather:XD?XD.map(z=>`${fmtMDW(z.d,lang)} ${z.main?((who==='drv'&&x.drvGather)?ap(x.drvGather):ap(c.gather||addMin(c.start,-20))):z.s?ap(addMin(z.s,-20)):t.tbd}`).join('、'):(who==='drv'&&x.drvGather)?ap(x.drvGather):ap(c.gather||addMin(c.start,-20)),   /* 2026-11-19 Nicole：特殊單司機派車單時間可跟客人確認單不同（drvTimeTxt／drvGather，空白＝一樣） */
+  return{payHead,half,who,no:orderNo(x),wd:p?`${p2(p.m)}/${p2(p.d)}`:'--/--',dateLine:XD?XD.map(z=>`${fmtMDW(z.d,lang)} ${z.main&&who==='drv'&&String(x.drvTimeTxt||'').trim()?String(x.drvTimeTxt).trim():z.s?ap(z.s)+(z.e?'-'+ap(z.e):''):''}`.trim()).join('\n'):(who==='drv'&&String(x.drvTimeTxt||'').trim())?`${fmtMDW(x.date,lang)} ${String(x.drvTimeTxt).trim()}`:half?half.map(h=>`${fmtMDW(x.date,lang)} ${h.name} ${h.span}`).join('\n'):`${fmtMDW(x.date,lang)} ${ap(c.start)}-${ap(useEnd(x))}`,gather:XD?XD.map(z=>`${fmtMDW(z.d,lang)} ${z.main?((who==='drv'&&x.drvGather)?ap(x.drvGather):ap(c.gather||addMin(c.start,-gatherLead(x.date)))):z.s?ap(addMin(z.s,-gatherLead(z.d))):t.tbd}`).join('、'):(who==='drv'&&x.drvGather)?ap(x.drvGather):ap(c.gather||addMin(c.start,-gatherLead(x.date))),   /* 2026-11-19 Nicole：特殊單司機派車單時間可跟客人確認單不同（drvTimeTxt／drvGather，空白＝一樣） */
     contact:dayContact(x,XD,`${cname||''}${crole} ${ph(c.phone)}`.trim(),lang)||((c.contact2||'').trim()?(lang==='en'||lang==='ja'?`\n${cname||''}${crole}  ${ph(c.phone)} / ${c.contact2.trim()}${(c.rel2||'').trim()?`(${c.rel2.trim()})`:''} ${ph(c.phone2)}`:`\n前一天核對: ${cname||''}${crole} ${ph(c.phone)}\n當天現場: ${c.contact2.trim()}${(c.rel2||'').trim()?`(${c.rel2.trim()})`:''} ${ph(c.phone2)}`).trimEnd()+((c.contact3||'').trim()?`\n${c.contact3.trim()}${(c.rel3||'').trim()?`(${c.rel3.trim()})`:''} ${ph(c.phone3)}`.trimEnd():''):`${cname||''}${crole} ${ph(c.phone)}`.trim()),boss:`${ld.driver||''} ${ph(ld.phone)}`.trim(),plan:XD&&XD.every(z=>z.cars)?XD.map(z=>`${fmtMDW(z.d,lang)} ${carsText({cars:z.cars.reduce((a,f)=>{a[f.m]=(a[f.m]||0)+1;return a},{})},lang)}`).join('\n'):planMemo(x),
     flags:`${t.deco}：${(v=>lang==='zh'&&v==='否'?'否 (依司機預備款式安排)':v)(who==='drv'&&String(x.decoDrv||'').trim()?String(x.decoDrv).trim():who!=='drv'&&String(x.decoCust||'').trim()?String(x.decoCust).trim():lang==='zh'&&String(x.decoStyle||'').trim()?String(decoShort(x.decoStyle)||x.decoStyle).trim():yn(decoAnsShow(x),lang))} / ${t.cane}：${yn(caneOf(x),lang)}`+((x.flagNote||'').trim()?`\n*${x.flagNote.trim()}`:'')+(lang==='zh'?fireLines(x,who).map(l=>'\n*'+l).join(''):''),fleet,vipFlow,vipContact:String(x.vipContact||'').trim(),pts,path:XD&&flow.length?'':x.path,flow,route:x.routeInMemo?c.route:'',drvNote:who==='cust'&&String(x.custMemoNote||'').trim()?String(x.custMemoNote).trim():(v=>who==='drv'?frDecoNote(x,v):v)(String(x.drvNote||'').replace(/^[ \t]*客人行前確認[:：][ \t]*/gm,'').trim()),drvLabel:who==='drv'?(t.drvAdd||'給司機的補充'):(t.drvRelay||'已轉達司機'),files:cfFiles(x),   /* 2026-10-19 給司機的補充＋客人附件：確認單和派車單都放，客人知道有轉達 */
     tips:(t=>t.length?t:(who==='cust'?tipsC(x,lang):TIPS_D))(String((who==='cust'?x.tipsCOv:x.tipsDOv)||'').split('\n').map(z=>z.trim()).filter(Boolean)),   /* 2026-10-20 每張單可以各自改小提醒 */tipsTitle:who==='cust'?t.tipsC:t.tipsD,pay,t}}
@@ -2323,7 +2325,7 @@ function findText(x){const r=calc(x),c=x.c;const pts=points(x).filter(p=>p.addr)
   const cane=caneOf(x),deco=(c.decoAns||'').trim();
   /* 找司機訊息只放司機需要知道的：方案備註（同業單才帶同業的備註）；內部備註（婚顧、回金、報價、訂金…）不給司機看 */
   const note=(x.partner?(x.note||''):(x.flagNote||'')).trim(),noteShow=note&&!/^指定.{0,4}色$/.test(note);
-  return [`代碼：${findCode(x)}`,`${fmtMDW(x.date,'zh')} ${ap(c.start)||'--:--'}-${ap(c.end)||'--:--'}`,`集合時間：${ap(c.gather||addMin(c.start,-20))||'待定'}`,'地點：',...pts.map((p,i)=>{const rd=roadOf(x.c[p.f]);let ar=areaOf(p.f)||({meet:x.cityA,wed:x.cityB})[p.f]||'';if(!ar){/* 沒寫縣市也查不到鄉鎮：沿用路線裡前後站的縣市 */const cty=q=>q?countyOf(x.c[q.f]||'')||({meet:x.cityA,wed:x.cityB})[q.f]||'':'';const seq=String(x.path||'').toUpperCase().match(/\b[A-Z]\b/g)||[];const j=seq.lastIndexOf(p.k);const byK=k=>pts.find(q=>q.k===k);const cand=j>=0?[byK(seq[j+1]),byK(seq[j-1])]:[];ar=[...cand,...pts.slice(i+1),...pts.slice(0,i).reverse()].map(cty).find(Boolean)||''}return `${p.k}. ${ar||'（地區待確認）'}${rd?' '+rd:''}`}),
+  return [`代碼：${findCode(x)}`,`${fmtMDW(x.date,'zh')} ${ap(c.start)||'--:--'}-${ap(c.end)||'--:--'}`,`集合時間：${ap(c.gather||addMin(c.start,-gatherLead(x.date)))||'待定'}`,'地點：',...pts.map((p,i)=>{const rd=roadOf(x.c[p.f]);let ar=areaOf(p.f)||({meet:x.cityA,wed:x.cityB})[p.f]||'';if(!ar){/* 沒寫縣市也查不到鄉鎮：沿用路線裡前後站的縣市 */const cty=q=>q?countyOf(x.c[q.f]||'')||({meet:x.cityA,wed:x.cityB})[q.f]||'':'';const seq=String(x.path||'').toUpperCase().match(/\b[A-Z]\b/g)||[];const j=seq.lastIndexOf(p.k);const byK=k=>pts.find(q=>q.k===k);const cand=j>=0?[byK(seq[j+1]),byK(seq[j-1])]:[];ar=[...cand,...pts.slice(i+1),...pts.slice(0,i).reverse()].map(cty).find(Boolean)||''}return `${p.k}. ${ar||'（地區待確認）'}${rd?' '+rd:''}`}),
    `禮車流程：${x.path||'待定'}`,`需求：${Object.keys(ng).map(k=>`${k} ${n2(ng[k])}台`).join('、')||'—'}`,findReqText(x)?`條件：${findReqText(x)}`:'',`酬勞：${payL}`,
    cane==='是'?'甘蔗：需固定':'',deco&&!/^(否|無|不)|待確認|待定|未定/.test(deco)?`指定車頭彩：${deco}`:'',noteShow?`備註：${note}`:'',x.findMain?'主禮車請預備：車頭彩／門把彩／對講機':'','','請問能支援嗎？'].filter((l,i,a)=>l!==''||i===a.length-2).join('\n')}
 
@@ -2580,7 +2582,7 @@ function applyLoop(f){const c=o.c,diffs=['行程：單點繞圈'],warn=[];o.samp
   if(f.meet){chg('集合地點',c.meet,f.meet);c.meet=f.meet;if(!c.meetL)c.meetL='男方家'}
   if(f.combo)c.combo=f.combo;if(f.cane){c.caneNote=f.cane;const cv=caneYN(f.cane);if(cv)c.caneAns=cv}
   const t1=normTime(f.loop1),two=yesish(f.loop2YN),t2=two?normTime(f.loop2T):'';
-  if(t1){chg('第一圈',c.start,t1);c.start=t1;c.gather=addMin(t1,-20)}
+  if(t1){chg('第一圈',c.start,t1);c.start=t1;c.gather=addMin(t1,-gatherLead(o.date))}
   o.flow=[{t:t1||'',who:'',seg:'A 第一圈繞圈'}].concat(two?[{t:t2||'',who:'',seg:'A 第二圈繞圈'}]:[]);o.path='A';
   const ca=countyOf(c.meet);if(ca&&o.cityA&&!(/^(台北|新北)$/.test(ca)&&/^(台北|新北)$/.test(o.cityA))&&ca!==o.cityA)warn.push(`集合地點在${ca}，跟原本的${o.cityA}不同。`);
   if(c.start){const last=t2||t1;let d=minutes(last)-minutes(c.start);if(d<0)d+=1440;d+=30;const endEst=addMin(c.start,d);c.end=endEst;const allow=o.hours*60+15;
@@ -2668,7 +2670,7 @@ function applyConfirm(res){const c=o.c,before=clone(o),diffs=[],warn=[];o.sample
   /* 2026-11-03 Nicole：新版行前確認 A＝集合地點，其他地點客人自己新增（B、C、D…）→ 依序寫進訂單地點 */
   let PTS=null;try{PTS=res.pts?JSON.parse(res.pts):null}catch(_){PTS=null}
   if(Array.isArray(PTS)&&PTS.length){PTS.forEach(z=>{const k=String(z.k||'').toUpperCase(),fd=ptField(k);if(!fd||!z.addr)return;const L=ptLab(z.name,z.note,'地點 '+k)||('地點 '+k);chg(k+' '+L,c[fd],z.addr);c[fd]=z.addr;if(L!==c[fd+'L'])c[fd+'L']=L});}
-  const st=normTime(res.start);if(st){chg('出發時間',c.start,st);c.start=st;c.gather=addMin(st,-20)}
+  const st=normTime(res.start);if(st){chg('出發時間',c.start,st);c.start=st;c.gather=addMin(st,-gatherLead(o.date))}
   if(res.combo){c.combo=res.combo}
   if(res.cane){c.caneNote=res.cane;const cv=caneYN(res.cane);if(cv)c.caneAns=cv}
   const back=normTime(res.back);const restT=normTime(res.restT);const rest=yesish(res.restYN)||(!!res.restAddr&&!/^(否|不|無|沒|n\/?a)/i.test(res.restAddr));
@@ -2848,7 +2850,7 @@ function applyForm(res){const c=o.c;let n=0;o.sample=false;const set=(k,v)=>{if(
   set('payDate',normDate(res.payDate));set('payAmt',res.payAmt);set('last5',res.last5);
   if(res.orderNo){const m=res.orderNo.match(/^(\d{4})(\d{2})(\d{2})([A-Za-z]*)(\d*)$/);if(m){o.date=`${m[1]}-${m[2]}-${m[3]}`;if(m[4]&&m[4].toUpperCase()!==autoCode(o))o.code=m[4];if(m[5])o.seq=m[5]}}
   if(!o.cityA&&countyOf(c.meet))o.cityA=countyOf(c.meet);if(!o.cityB&&countyOf(c.wed))o.cityB=countyOf(c.wed);
-  if(res.start&&c.start){c.gather=addMin(c.start,-20);o._autoG=c.gather;if(o.flow[0])o.flow[0].t=c.start}
+  if(res.start&&c.start){c.gather=addMin(c.start,-gatherLead(o.date));o._autoG=c.gather;if(o.flow[0])o.flow[0].t=c.start}
   if(c.start&&c.end){let [a,b]=[c.start,c.end].map(t=>{const [h,m]=t.split(':').map(Number);return h*60+m});let d=(b-a+1440)%1440/60;if(d>0){const h=d<=1.5?1.5:Math.ceil(d);if(h!==o.hours){o.hours=h}}}
   if(!o.flow.length||o.flow.every(f=>!f.t))autoFlow(o);
   return n}
@@ -2920,7 +2922,7 @@ document.addEventListener('input',e=>{const el=e.target;
     if(el.dataset.b==='src.vendor'&&v&&!(o.src&&o.src.from)){o.src.from='婚顧／廠商介紹';if($('q_from'))$('q_from').value=o.src.from}
     if(el.dataset.b==='c.meet'&&!o.cityA&&countyOf(o.c.meet)){o.cityA=countyOf(o.c.meet);$('q_cityA').value=o.cityA};if((el.dataset.b==='c.meet'||el.dataset.b==='cityA')){try{drvAreaAuto();renderFleet()}catch(_){}}
     if(el.dataset.b==='c.wed'&&!o.cityB&&countyOf(o.c.wed)){o.cityB=countyOf(o.c.wed);$('q_cityB').value=o.cityB}
-    if(el.dataset.b==='c.start'&&o.c.start){if(!o.c.gather||o.c.gather===o._autoG||(prevV&&o.c.gather===addMin(prevV,-20))){o.c.gather=addMin(o.c.start,-20);o._autoG=o.c.gather}
+    if(el.dataset.b==='c.start'&&o.c.start){if(!o.c.gather||o.c.gather===o._autoG||(prevV&&(o.c.gather===addMin(prevV,-20)||o.c.gather===addMin(prevV,-gatherLead(o.date))))){o.c.gather=addMin(o.c.start,-gatherLead(o.date));o._autoG=o.c.gather}
       {const h=Math.round((+o.hours||0)*60);if(prevV&&h>0&&o.c.end===addMin(prevV,h))o.c.end=ctEnd(o)}   /* 2026-10-20 開始時間改了：集合時間、結束時間（原本＝開始＋合約時數）、第一段流程時間跟著改 */
       document.querySelectorAll('[data-b="c.gather"]').forEach(z=>{if(z!==el)z.value=o.c.gather||''});document.querySelectorAll('[data-b="c.end"]').forEach(z=>{if(z!==el)z.value=o.c.end||''});
       if(o.flow[0]&&(!o.flow[0].t||o.flow[0].t===prevV)){o.flow[0].t=o.c.start;renderFlow()}}
