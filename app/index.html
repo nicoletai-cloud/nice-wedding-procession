@@ -56,6 +56,8 @@ p{margin:0}h1,h2,h3{margin:0;line-height:1.25}
 .msgs{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .m{max-width:84%;align-self:flex-start}.m.me{align-self:flex-end}
 .m .b{background:var(--soft);border-radius:14px 14px 14px 4px;padding:8px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.m .b img{display:block;max-width:100%;max-height:320px;border-radius:8px}
+.m .b a,dd a{color:var(--gold);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 .m.me .b{background:var(--mine);border-radius:14px 14px 4px 14px}
 .m .s{font-size:13px;color:var(--mut);display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:3px}.m.me .s{justify-content:flex-end}
 .gap{align-self:center;text-align:center;font-size:14px;color:var(--mut);border:1px dashed var(--line);border-radius:10px;padding:6px 12px}
@@ -202,16 +204,17 @@ function build(){const U=DATA.inbox?.users||{},P={};
  for(const o of W){wid[o.id]=o;if(o.c?.ibUid)(wib[o.c.ibUid]??=[]).push(o)}
  for(const o of A){if(o.ibUid)(aib[o.ibUid]??=[]).push(o);else if(clean(o.custSourceName))(anm[clean(o.custSourceName)]??=[]).push(o)}
  const G={};for(const id in P)(G[root(id)]??=[]).push(id);
- const bot=(W.map(o=>String(o.c?.lineChat||'').match(/^https:\/\/chat\.line\.biz\/U[0-9a-f]{32}\/chat\//)?.[0]).find(Boolean)||'');const names={};CU=[];byKey={};for(const k in OWN)delete OWN[k];
+ const bot=(W.map(o=>String(o.c?.lineChat||'').match(/^https:\/\/chat\.line\.biz\/U[0-9a-f]{32}\/chat\//)?.[0]).find(Boolean)||'');bot0=bot;const names={};CU=[];byKey={};for(const k in OWN)delete OWN[k];
  for(const k in G){const ids=G[k],us=ids.map(i=>U[i]).filter(Boolean);
   const ms=ids.flatMap(i=>M[i]||[]).sort((a,b)=>a.at-b.at);
+  for(const i of ids)if(HC[i]?.L.length)ms.push(...HC[i].L.map(m=>({...m,id:i,ch:chOf(i)})));ms.sort((a,b)=>a.at-b.at);
   if(!ms.length)for(const i of ids)for(const t of([].concat(U[i]?.allTexts?.length?U[i].allTexts:U[i]?.texts||[])))ms.push({id:i,ch:chOf(i),f:'c',at:+U[i].last||0,t:String(t),rough:1});
   if(!ms.length)continue;
   const nameOf=i=>clean(U[i]?.name)||nm[i]||'沒有名字',main=ids.find(i=>U[i]?.order)||ms[ms.length-1].id;
   const S=new Set();for(const i of ids){const u=U[i];if(u?.order&&wid[u.order])S.add(wid[u.order]);for(const o of wib[i]||[])S.add(o)}
   const no=us.flatMap(u=>u.agentNos||[]);if(no.length)for(const o of W)if(no.includes(o._no))S.add(o);
   const od=[...S].map(o=>wedO(o,us.some(u=>u.order===o.id))).concat(ids.flatMap(i=>aib[i]||[]).map(o=>airO(o)));
-  const c={k,ids,name:nameOf(main),nameOf,ms,od,pend:us.some(u=>u.pending&&!u.vendor),cat:us.map(u=>u.cat).find(Boolean)||'',vendor:us.some(u=>u.vendor),agent:us.some(u=>u.isAgent),
+  const c={k,ids,name:nameOf(main),nameOf,ms,od,pend:us.some(u=>u.pending&&!u.vendor&&!quiet(u)),calm:us.some(u=>u.pending&&!u.vendor&&quiet(u)),cat:us.map(u=>u.cat).find(Boolean)||'',vendor:us.some(u=>u.vendor),agent:us.some(u=>u.isAgent),
    hasOrd:us.some(u=>u.order),ch:[...new Set(ids.filter(i=>M[i]||ids.length===1||U[i]).map(chOf))],last:ms[ms.length-1],lastC:[...ms].reverse().find(m=>m.f==='c')};
   const oa=us.map(u=>u.oaChat).find(x=>/^[UC][0-9a-f]{32}$/.test(x||'')),lc=[...S].map(o=>String(o.c?.lineChat||'').split(/\s/)[0]).find(x=>/^https:\/\/(chat\.line\.biz|business\.facebook\.com)\//.test(x));
   c.url=oa&&bot?bot+oa:lc||'';
@@ -274,19 +277,19 @@ function note(){const on=Object.keys(SRC).filter(k=>ST[k]?.on),ok=Object.values(
  $('st').textContent=dead||(on.length?`讀取${SRC[on[0]].n}中…`:ok.length?`訂單 ${ST.wed?.at?hm(ST.wed.at):'同步中'}・客人 ${ST.inbox?.at?hm(ST.inbox.at):'讀取中'} 更新`:'還沒有資料');
  const er=Object.keys(SRC).filter(k=>ST[k]?.err);$('errs').hidden=!er.length;
  $('errs').innerHTML=er.map(k=>`<p><b>${SRC[k].n}</b>：${esc(ST[k].err)}${DATA[k]?`（先顯示 ${hm(ST[k].at)} 的內容）`:''}</p>`).join('')}
-function rows(){const nw=CU.filter(isNew).length,old=CU.filter(c=>c.pend&&!isNew(c)).length,F=[['new','待回覆 '+nw],['all','全部'],['LINE','LINE'],['FB','FB'],['IG','IG'],['old','更早沒回 '+old],['od','沒對話的訂單']];
+function rows(){const nw=CU.filter(isNew).length,old=CU.filter(c=>c.pend&&!isNew(c)).length,F=[['new','待回覆 '+nw],['all','全部'],['LINE','LINE'],['FB','FB'],['IG','IG'],['old','更早沒回 '+old],['calm','不用回 '+CU.filter(c=>c.calm&&!c.pend).length],['od','沒對話的訂單']];
  $('flt').innerHTML=F.map(([k,l])=>`<button data-f="${k}" aria-pressed="${flt===k}">${l}</button>`).join('');
- const q=$('q').value.trim().toLowerCase(),L=CU.filter(c=>q?c.find.includes(q):flt==='od'?c.only:flt==='all'?!c.only:(flt==='new'?isNew(c):flt==='old'?c.pend&&!isNew(c):c.ch.includes(flt)));
+ const q=$('q').value.trim().toLowerCase(),L=CU.filter(c=>q?c.find.includes(q):flt==='od'?c.only:flt==='all'?!c.only:(flt==='new'?isNew(c):flt==='old'?c.pend&&!isNew(c):flt==='calm'?c.calm&&!c.pend:c.ch.includes(flt)));
  $('rows').innerHTML=L.slice(0,300).map(c=>{const l=c.last,o=c.o;return `<button class="cu" data-c="${esc(c.last.id)}" aria-current="${!!cur&&byKey[cur]===c}"><span class="nm"><b>${esc(c.name)}</b>${c.ch.map(tag).join('')}</span><span class="t">${ago(l.at)}</span><span class="l">${l.f==='c'?'':'我們：'}${esc(l.t||(c.only?o.no:'（沒有文字）'))}</span>${c.pend?'<span class="dot">待回覆</span>':'<span></span>'}<span class="o">${o&&!o.guess?esc(`${o.type.replace('結婚','')} ${o.date?(o.date.slice(0,4)===today().slice(0,4)?o.date.slice(5):o.date).replace(/-/g,'/'):''} ${o.state}`):esc(c.vendor?'廠商':c.agent?'婚顧':c.hasOrd&&!DATA.wed?'訂單還沒讀到':c.cat||'還沒有訂單')}</span><span class="left">${c.pend?win(c):''}</span></button>`}).join('')+(L.length>300?`<p class="empty">先列 300 筆，還有 ${L.length-300} 筆，用上面的搜尋找。</p>`:'')
   ||`<p class="empty">${dead?esc(dead):ST.inbox?.on||!ST.inbox?'讀取中…':q?'找不到符合的客人':!CU.length?'沒有讀到對話，請看上面的說明。':'這一類目前沒有客人'}</p>`}
 function chat(keep){const c=byKey[cur];if(!c){$('nm').textContent='選一位客人';$('sub').textContent='';$('lk').hidden=true;$('ms').innerHTML='';$('od').innerHTML='';return}
  $('nm').textContent=c.name;$('sub').textContent=c.o&&!c.o.guess?`${c.o.no}｜${c.o.date.replace(/-/g,'/')||'還沒確定日期'}｜${c.o.state}`:'還沒連到訂單';
- const a=$('lk');a.hidden=!c.url;if(c.url){a.href=c.url;a.textContent=c.url.includes('line.biz')?'到 LINE 回':'到 Meta 回'}
- const many=new Set(c.ids.map(c.nameOf)).size>1,g=[];if(!c.only)g.push('我們回的內容，以及比較早的對話。看完整對話請按右上角的按鈕。');
- let d='';$('ms').innerHTML='<div class="msgs">'+(c.only?`<p class="gap">${c.o.old?'這是 2026/10 以前的舊訂單。那時候還沒有記錄對話，也沒有記錄有沒有取消。':'這張訂單還沒連到對話。可能是私人 LINE、同業，或系統還沒綁定。'}</p>`:'')+(g.length?`<p class="gap">這裡看不到：<br>${g.join('<br>')}</p>`:'')+c.ms.map(m=>{const x=m.at?T8(m.at,{year:'numeric',month:'numeric',day:'numeric',weekday:'short'}):'',h=x!==d?`<p class="day">${x}</p>`:'';d=x;
-  return h+`<div class="m${m.f==='c'?'':' me'}"><div class="b">${esc(m.t||'（沒有文字，可能是圖片或貼圖）')}</div><div class="s">${tag(m.ch)}${m.f==='c'?(many?esc(c.nameOf(m.id))+'・':''):esc(m.by==='系統'?'系統傳的':m.by?m.by+' 傳的':'我們傳的')+'・'}${m.at&&!m.rough?hm(m.at):''}</div></div>`}).join('')+'</div>';
+ const a=$('lk');const L=c.ch.includes('LINE');a.hidden=!c.url&&!c.ch.some(x=>/LINE|FB|IG/.test(x));a.dataset.nm=c.url?'':c.name;a.href=c.url||(L?bot0||'https://chat.line.biz/':'https://business.facebook.com/latest/inbox/all');a.textContent=c.url?c.url.includes('line.biz')?'到 LINE 回':'到 Meta 回':L?'到 LINE 找':'到 Meta 找'
+ const many=new Set(c.ids.map(c.nameOf)).size>1;hLoad(c);
+ let d='';$('ms').innerHTML='<div class="msgs">'+(c.only?`<p class="gap">${c.o.old?'這是 2026/10 以前的舊訂單。那時候還沒有記錄對話，也沒有記錄有沒有取消。':'這張訂單還沒連到對話。可能是私人 LINE、同業，或系統還沒綁定。'}</p>`:'')+hNote(c)+c.ms.map(m=>{const x=m.at?T8(m.at,{year:'numeric',month:'numeric',day:'numeric',weekday:'short'}):'',h=x!==d?`<p class="day">${x}</p>`:'';d=x;
+  return h+`<div class="m${m.f==='c'?'':' me'}"><div class="b">${mImg(m)}${m.im?.length&&/^（/.test(m.t)?'':lt(m.t||(m.ch==='LINE'?'（沒有文字，可能是圖片或貼圖）':'（沒有文字，通常是從廣告或貼文點進來）'))}</div><div class="s">${tag(m.ch)}${m.f==='c'?(many?esc(c.nameOf(m.id))+'・':''):esc(m.by==='系統'?'系統傳的':m.by?m.by+' 傳的':'我們傳的')+'・'}${m.at&&!m.rough?hm(m.at):''}</div></div>`}).join('')+'</div>';
  if(!keep)requestAnimationFrame(()=>$('ms').scrollTop=1e6);order(c)}
-function order(c){const one=o=>`<dl>${o.rows.map(([k,v,b])=>`<dt>${k}</dt><dd${b?' class="no"':''}>${esc(v)}</dd>`).join('')}</dl><p class="lns">${oActs(o)}${o.url?`<a class="ln" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">打開合約</a>`:''}</p>`;
+function order(c){const one=o=>`<dl>${o.rows.map(([k,v,b])=>`<dt>${k}</dt><dd${b?' class="no"':''}>${lt(v)}</dd>`).join('')}</dl><p class="lns">${oActs(o)}${o.url?`<a class="ln" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">打開合約</a>`:''}</p>`;
  const hd=o=>`${esc(o.type)} ${esc(o.no)}`,g=o=>o.guess?'<p class="gs">這張單只是名字相同，還沒確認是同一位客人。</p>':o.old?'<p class="stt">舊表單沒有記錄付款、合約和司機。</p>':'';
  const w=ST.wed?.on&&!DATA.wed,top=c.od.find(o=>o.key===pick)||c.o,[f,...r]=top?[top,...c.od.filter(o=>o!==top)]:[];
  $('od').innerHTML=(f?`<h3>${hd(f)}</h3><p class="stt">${f.state}${f.code?'・代碼 '+esc(f.code):''}</p>${g(f)}${one(f)}`:`<h3>${w?'訂單讀取中…':!DATA.wed?'禮車訂單沒有讀到':'還沒連到訂單'}</h3><p>${w?'檔案比較大，要等一下。':!DATA.wed?'對話還是可以看，請看上面的說明。':'後台沒有把這位客人綁到訂單。'}</p>`)
@@ -545,7 +548,7 @@ const key=()=>{const s=ls('nwcw_settings')||{};let u=s.driveUrl||'',k=s.driveKey
 const ECSS='.nwc-tb,.nwc-rf,.top-links{display:none!important}body::before{display:none!important}html:root body{padding-bottom:24px!important}html:root .app>.nwc-top{padding-right:0!important}html:root .toast{bottom:20px!important}';
 function hook(k){const f=FR[k];let w,d;try{w=f.contentWindow;d=w.document;if(!d||w.location.href==='about:blank')return}catch{return}
  if(!w.__nx){w.__nx=1;const g=w.fetch;w.fetch=function(u,o){const p=g.apply(w,arguments);let q=null;try{if(typeof o?.body==='string'&&o.body[0]==='{')q=JSON.parse(o.body)}catch{}if(q?.action)p.then(r=>r.clone().json()).then(j=>seen(q,j)).catch(()=>{});return p};
-  d.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a||a.target==='_blank')return;const u=new URL(a.href,w.location.href);if(u.origin!==location.origin)return;const t=u.pathname.startsWith(new URL(WED,location.href).pathname)&&/^\/[^/]+\/(index\.html)?$/.test(u.pathname)?'wed':u.pathname.startsWith(new URL(AIR,location.href).pathname)?'air':/\/nice-hub\/cards\.html$/.test(u.pathname)?'drv':/^\/nice-hub\/(index\.html)?$/.test(u.pathname)?'hub':'';if(!t||t===k)return;e.preventDefault();e.stopPropagation();const m=u.hash.match(/open=([^&]+)/);openE({a:t,id:m?decodeURIComponent(m[1]):''})},true)}
+  d.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(!a||a.target==='_blank')return;const u=new URL(a.href,w.location.href);if(u.origin!==location.origin){if(/^https?:$/.test(u.protocol)){a.target='_blank';a.rel='noopener'}return}const t=u.pathname.startsWith(new URL(WED,location.href).pathname)&&/^\/[^/]+\/(index\.html)?$/.test(u.pathname)?'wed':u.pathname.startsWith(new URL(AIR,location.href).pathname)?'air':/\/nice-hub\/cards\.html$/.test(u.pathname)?'drv':/^\/nice-hub\/(index\.html)?$/.test(u.pathname)?'hub':'';if(!t||t===k)return;e.preventDefault();e.stopPropagation();const m=u.hash.match(/open=([^&]+)/);openE({a:t,id:m?decodeURIComponent(m[1]):''})},true)}
  if(d.head&&!d.getElementById('nxcss')){const s=d.createElement('style');s.id='nxcss';s.textContent=ECSS;d.head.appendChild(s)}else if(d.body&&d.readyState==='complete'&&!w.__nx2){w.__nx2=1;d.head.appendChild(d.getElementById('nxcss'))}}
 setInterval(()=>{for(const k in FR)hook(k)},60);setInterval(()=>{for(const k in FR){let w;try{w=FR[k].contentWindow}catch{}if(w&&!w.__nx)hook(k)}},4);
 function frame(k,hash){if(!FR[k]){const f=document.createElement('iframe');f.title=ENG[k][0]+'操作畫面';f.allow='clipboard-read; clipboard-write; camera';f.dataset.k=k;f.src=ENG[k][1]+(hash||'');$('ef').appendChild(f);FR[k]=f;f.addEventListener('load',()=>hook(k))}return FR[k]}
@@ -580,12 +583,46 @@ async function pull(k,action){const c=key();if(!c)return;ST[k]={...ST[k],on:1,er
 function wedSync(){const d=ed('wed');if(d&&!busyT())d.getElementById('btnSync')?.click()}
 const busyT=()=>{const a=ed('wed')?.activeElement;return view==='eng'&&eng==='wed'&&/INPUT|TEXTAREA|SELECT/.test(a?.tagName||'')};
 let tI=0,tA=0,tW=0;
-function loadAll(){dead=key()?'':'這台裝置還沒設定同步。按下面的「設定這台裝置」，畫面會出現 6 位數配對碼。';if(dead){note();rows();if(VW[view])page();return}const n=Date.now();tI=tA=tW=n;if(FR.wed)wedSync();else{frame('wed');setTimeout(()=>{if(!ST.wed?.at)wedSync()},2e4)}pull('inbox','inbox');pull('air','airPull')}
+function loadAll(){dead=key()?'':'這台裝置還沒設定同步。按下面的「設定這台裝置」，畫面會出現 6 位數配對碼。';if(dead){note();rows();if(VW[view])page();return}const n=Date.now();tI=tA=tW=n;for(const k in HC)HC[k].at=0;for(const k in HP)HP[k].t=0;if(FR.wed)wedSync();else{frame('wed');setTimeout(()=>{if(!ST.wed?.at)wedSync()},2e4)}pull('inbox','inbox');pull('air','airPull')}
 /* 看著頁面時: 客人名單 1 分鐘, 訂單和機場 5 分鐘 */
 setInterval(()=>{if(document.hidden)return;if(!key())return;if(dead){paired();return}const n=Date.now();if(n-tI>6e4){tI=n;pull('inbox','inbox')}if(n-tA>3e5){tA=n;pull('air','airPull')}if(n-tW>3e5){tW=n;wedSync()}},5e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-tI>3e4){tI=Date.now();pull('inbox','inbox')}});
 /* 把整理好的文字開成新單: 用原系統的「新訂單」和「帶入欄位」 */
 async function newFrom(text){await openE({a:'wed',btn:'btnNew',then:async(D,w)=>{await wait(250);D.querySelector('#tabs button[data-tab="contract"]')?.click();const p=D.getElementById('pasteBox');if(!p){toast('找不到貼上的欄位');return}p.value=text;p.dispatchEvent(new w.Event('input',{bubbles:true}));D.getElementById('btnParse')?.click();await wait(200);D.querySelector('#tabs button[data-tab="quote"]')?.click();toast('已開新單並帶入，請核對')}})}
+
+/* ===== 完整對話: 打開客人時才讀那一位的 (GAS chatHist, 只讀)。後端還沒有這個功能時, 照舊只顯示最近幾則 ===== */
+const HC={},HP={};let hNo=false,hCap=0;
+const hKey=c=>c.ids.filter(i=>/^(U[0-9a-f]{32}|(fb|ig):\d+)$/.test(i));
+function hFresh(c){const ids=hKey(c);if(!ids.length||hNo||!key())return true;return ids.every(i=>HC[i]&&Date.now()-HC[i].at<3e5&&(+DATA.inbox?.users?.[i]?.last||0)<=HC[i].at)}
+const hAsk=u=>hCap||=fetch(u+'?action=chatHistOk').then(r=>r.json()).then(j=>{hNo=j.chatHist!==1;return !hNo}).catch(()=>{hCap=0;throw 0});
+async function hLoad(c,force){const ids=hKey(c),k=ids.join(),n=Date.now();if(!ids.length||hNo||HP[k]?.on||(!force&&(hFresh(c)||n-(HP[k]?.t||0)<2e4)))return;const cf=key();if(!cf)return;HP[k]={on:1,t:n};const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),6e4);let e='';
+ try{if(!await hAsk(cf.u)){HP[k]={t:n};clearTimeout(tm);if(view==='cust')paint();return}const r=await fetch(cf.u,{method:'POST',signal:ac.signal,headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:cf.k,action:'chatHist',uids:ids.slice(0,6)})}),j=await r.json();if(!Array.isArray(j.c))throw 0;for(const i of ids.slice(0,6)){
+  const L=j.c.filter(x=>x[1]===i).map(x=>({at:pt(x[0]),f:'c',t:String(x[2]||'')})),me=(j.me||[]).filter(x=>x[1]===i).map(x=>({at:+x[0],f:'me',by:String(x[2]||''),t:String(x[3]||'')})),mt=(j.meta?.[i]||[]).map(x=>({at:+x[0],f:x[1]?'c':'me',by:'',t:String(x[2]||''),im:(x[3]||[]).filter(okImg)})),m0=mt[0]?.at||Infinity;
+  HC[i]={at:n,err:(j.err||[]).filter(x=>x!=='meta'||i[0]!=='U'),meta:mt.length,L:L.filter(x=>x.at<Math.floor(m0/6e4)*6e4).concat(me,mt).sort((a,b)=>a.at-b.at)}}}catch{e='這次沒有讀到完整對話，等一下會自動再試。'}
+ clearTimeout(tm);HP[k]={t:Date.now(),e};build();if(view==='cust')paint()}
+function hNote(c){const ids=hKey(c),k=ids.join(),h=ids.map(i=>HC[i]).filter(Boolean),g=[];if(c.only)return'';if(!ids.length||hNo)return'<p class="gap">這裡只有客人最近說的幾則。看完整對話請按右上角的按鈕。</p>'+hBtn(c);
+ if(!h.length)return`<p class="gap">${HP[k]?.e||'完整對話讀取中…'}</p>`;
+ if(ids.some(i=>i[0]==='U'))g.push('你在 LINE 手動回的內容，LINE 不會提供給系統。','官方帳號 12/26 以前自動送出的內容，和客人 10/7 以前說的話。');if(ids.some(i=>i[0]!=='U'))g.push('FB、IG 我們回的內容，只看得到最近 20 則裡面的。');
+ return`<p class="gap">這裡看不到：<br>${g.join('<br>')}<br>要看全部請按右上角的按鈕。</p>`+hBtn(c)+(HP[k]?.e||h.some(x=>x.err.length)?`<p class="gap">${HP[k]?.e||'有一部分這次沒有讀到，按「重新讀取」可以再試。'}</p>`:'')}
+/* 文字裡的網址變成可以點的連結 (先切開再各自跳脫, 只認 http、https、www) */
+const lt=t=>String(t??'').split(/((?:https?:\/\/|www\.)[^\s<>"'`\u3000-\u303f\u3400-\u9fff\uff00-\uffef]+)/i).map((x,i)=>{if(!(i%2))return esc(x);const z=x.match(/[.,;:!?)\]}*]+$/)?.[0]||'',o=z&&/^\)+$/.test(z)&&x.includes('(')?'':z,u=o?x.slice(0,-o.length):x;let h='';try{h=new URL(/^www/i.test(u)?'https://'+u:u).href}catch{return esc(x)}return`<a href="${esc(h)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`+esc(o)}).join('');
+
+const hBtn=c=>c.url?'':`<p class="gap">這位客人還沒對到聊天室，按鈕會打開${c.ch.includes('LINE')?' LINE 後台':' Meta 收件匣'}，並先複製客人的名字，貼到搜尋就找得到。</p>`;
+/* 圖片只放 Meta 自己的網址 */
+const okImg=u=>{try{const h=new URL(u);return h.protocol==='https:'&&/(^|\.)(fbcdn\.net|cdninstagram\.com|fbsbx\.com)$/.test(h.hostname)}catch{return false}};
+const mImg=m=>(m.im||[]).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><img src="${esc(u)}" alt="客人對話裡的圖片" loading="lazy" referrerpolicy="no-referrer"></a>`).join('');
+/* 「待回覆」: 真人 (或你核准後 Claude 傳的) 在客人最後一句之後回過就不算; 客人最後只是貼圖、表情、謝謝、好的, 也不算。圖片、問句、看不懂的都留著 */
+const STK=/^(（貼圖）|\([^()\u3400-\u9fff]{1,30}\)|[\p{Extended_Pictographic}\u200d\ufe0f\u{1f3fb}-\u{1f3ff}\s])+$/u,ASK=/[?？]|請問|嗎|呢|吧|多少|怎麼|如何|能不能|可不可以|可否|有沒有|幾點|哪/;
+const END=/^(好+(的|喔|唷|哦|啊|呀)?|ok(ay)?|[嗯恩]+|收到|[了瞭]解|明白|知道了|沒問題|沒關係|不會|不客氣|非常|(謝謝|感謝|謝)(您們|你們|妳們|您|你|妳|大家)?|感恩|thanks?(you)?|thx|辛苦(您|你|妳)?了|(已|都)?確認(好|過)?了?|太棒了|讚|(先|目前)*不用了?|不好意思|喔|唷|囉|啦|的)+$/i;
+const isEnd=t=>{const x=String(t).replace(/\([^()\u3400-\u9fff]{1,30}\)/g,'').replace(/[\p{P}\p{S}\p{Extended_Pictographic}\u200d\ufe0f\u{1f3fb}-\u{1f3ff}\s]/gu,'');if(!x||ASK.test(t)||NEED.test(t))return false;
+ return LATER.test(x)||/^(謝謝|感謝)/.test(x)&&x.length<13||END.test(x)&&!/^(不好意思|確認(好|過)?了?|的|喔)+$/.test(x)};
+const NEED=/\d|改(?!天)|我要|我想|幫我|麻煩|[一二兩三四五六]台/,LATER=/考慮中|籌劃中|討論(看看|一下|中|後|好再)|評估(看看|一下|中|討論)|(確認|決定)(好|後)再|不用了|不考慮了|別的方案|找到其他/;
+function quiet(u){const at=+u.last||0,h=HC[u.uid];if(at&&(+u.humanAt>=at||h?.L.some(m=>m.f==='me'&&m.at>=at&&(m.by!=='系統'||!ASK.test(u.texts?.at(-1)||'')&&!/^（圖片/.test(u.texts?.at(-1)||'')))))return'回';
+ const T=(u.texts||[]).map(String).filter(t=>t.trim()),x=T.pop();if(x===undefined)return'';if(!STK.test(x))return isEnd(x)?'尾':'';while(T.length&&STK.test(T[T.length-1]))T.pop();const y=T.pop();return y===undefined||isEnd(y)||!(ASK.test(y)||/^（/.test(y))?'尾':''}
+let bot0='';
+$('lk').addEventListener('click',()=>{const n=$('lk').dataset.nm;if(n)navigator.clipboard?.writeText(n).catch(()=>{})});
+/* 標「待回覆」的客人, 背景先讀一次完整對話, 系統或 Meta 上已經回過的就不再列 (每次一位) */
+let hN=0;setInterval(()=>{if(document.hidden||dead||hNo||hN>=20||!DATA.inbox||Object.values(HP).some(x=>x.on))return;const c=CU.find(c=>isNew(c)&&hKey(c).length&&!HP[hKey(c).join()]);if(c){hN++;hLoad(c)}},3e3);
 /**/
 rows();tabs();go('home');wedRead();loadAll();
 }
