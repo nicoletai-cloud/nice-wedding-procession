@@ -3116,7 +3116,7 @@ function fleetTbl(h){
     if (!buf.length) return;
     var rows = buf.map(function(l){ return l.split('｜').map(function(s){ return s.trim(); }); }), n = Math.max.apply(null, rows.map(function(r){ return r.length; }));
     /* 2026-12-10 Nicole：除了負責人以外都沒寫司機（負責人已在上面「禮車負責人」）→ 拿掉司機欄，車號、車款分兩欄 */
-    var noDrv = n >= 3 && n <= 5 && rows.filter(function(r){ return r.length > 2 && r[2] && r[2] !== '—'; }).length <= 1;
+    var noDrv = n >= 3 && n <= 5 && rows.filter(function(r){ return r.length > 2 && r[2] && r[2] !== '—'; }).length <= 1 && !(/^【(?:上午|下午)】/m.test(String(h || '')) && rows.every(function(r){ return r.length > 2 && r[2] && r[2] !== '—'; }));   /* 2027-01-01 nTai：上午、下午分開的表格，只有一台車也要寫司機姓名、電話 */
     var hd = noDrv ? ['車序', '車號', '車款'] : n <= 2 ? ['車序', '車款'] : n <= 5 ? ['車序', '司機', '車號／車款'] : ['車序', '司機', '車號／車款', '緊急聯絡'];
     /* 2026-12-10 Nicole：禮車流程緊接在車隊前面 → 併成表格最右邊的「行程」欄 */
     var k0 = out.lastIndexOf(''), fw = (k0 >= 0 && /^(禮車流程|Schedule|当日の流れ)：/.test(out[k0 + 1] || '')) ? out.splice(k0 + 1) : null;
