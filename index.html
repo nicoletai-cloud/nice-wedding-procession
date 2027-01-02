@@ -1884,16 +1884,21 @@ function routeLine(x,lang){if(+x.hours<3&&!['meet','wed','o1','o2'].some(f=>Stri
   return ks.map(k=>{const n=N[k]||k,a=ar(k);return a?a+'（'+n+'）':n}).join(' → ')}
 /* 報價用地區：先用 shortArea；只抓到縣市（例「苗栗後龍」沒寫鎮）時，再用鄉鎮名稱補上 */
 function quoteArea(a){a=String(a||'').trim();if(!a)return '';let s=shortArea(a);if(s&&s.length>2)return s;const tw=townOf(a);if(tw&&(!s||tw.c===s))return tw.c+tw.t;return s}
+/* 2027-01-03 nTai：空格比照 Apple 台灣官網：中文和英文、中文和數字之間空一格；數字、英文、算式符號之間不空。車款名稱 (Model X、Benz W213) 照原名；網址不動；英文、日文版不套用 */
+function spZh(t){return String(t||'').split(/(https?:\/\/[^\s\u3000-\u9fff\uff00-\uffef]+)/).map((s,i)=>i%2?s:s
+  .replace(/([\u3400-\u9fff])(?=[A-Za-z0-9$])/g,'$1 ').replace(/([A-Za-z0-9%])(?=[\u3400-\u9fff])/g,'$1 ')
+  .replace(/ *([=×]) */g,'$1').replace(/(\d) x (?=\d)/g,'$1x')).join('')}
 function quoteText(x,lang){const b=quoteBody(x,lang);const ref=qRef(x,b);return ref?b+'\n\n'+(lang==='en'?'Quote ref: ':lang==='ja'?'見積番号：':'報價編號：')+ref:b}
 /* 報價編號 Q-代碼-版本：每複製一個新版本自動 +1；跟正式訂單代碼（不含 Q）區分 */
 const QREF_RE=/\n*(?:報價編號：|Quote ref: |見積番号：)Q-[A-Z0-9]{4,5}-\d+$/;
 function qVer(q,i){if(q.v)return q.v;const m=String(q.text||'').match(/Q-[A-Z0-9]{4,5}-(\d+)$/);return m?+m[1]:i+1}
 function qRef(x,body){if(!x||x.sample)return'';const c=findCode(x);if(!c)return'';const Q=x.quotes||[],last=Q[Q.length-1];
-  const v=last&&qHalf(String(last.text||'').replace(QREF_RE,''),lang_q(body))===body?qVer(last,Q.length-1):Q.reduce((a,q,i)=>Math.max(a,qVer(q,i)),0)+1;return `Q-${c}-${v}`}
+  const v=last&&(t=>t===body||spZh(t)===body)(qHalf(String(last.text||'').replace(QREF_RE,''),lang_q(body)))?qVer(last,Q.length-1):Q.reduce((a,q,i)=>Math.max(a,qVer(q,i)),0)+1;return `Q-${c}-${v}`}
 /* 2026-11-12 Nicole：報價的括號一律半形 ( ) */
 function lang_q(b){return /見積|お見積/.test(String(b||''))?'ja':'zh'}
 function qHalf(t,lang){return lang==='ja'?t:String(t||'').replace(/（/g,'(').replace(/）/g,')')}
-function quoteBody(x,lang){return qHalf(quoteBody0(x,lang),lang).replace(/\s*\(\d{4}\s*-\s*\d{4}\)/g,'').replace(/[（]/g,'(').replace(/[）]/g,')').replace(/\(改\)/g,'(改款)').replace(/\b([A-Z]\d{2,3}[A-Z]?)\s*改(?!款)/g,'$1(改款)')}   /* 2026-12-02 Nicole：報價單車款都不要寫年份；(改) 寫成 (改款)；括弧一律半形 */
+function quoteBody(x,lang){const t=quoteBodyH(x,lang);return lang==='zh'?spZh(t):t}
+function quoteBodyH(x,lang){return qHalf(quoteBody0(x,lang),lang).replace(/\s*\(\d{4}\s*-\s*\d{4}\)/g,'').replace(/[（]/g,'(').replace(/[）]/g,')').replace(/\(改\)/g,'(改款)').replace(/\b([A-Z]\d{2,3}[A-Z]?)\s*改(?!款)/g,'$1(改款)')}   /* 2026-12-02 Nicole：報價單車款都不要寫年份；(改) 寫成 (改款)；括弧一律半形 */
 function quoteBody0(x,lang){if(x&&x.bus)return busQuote(x,lang);if(lang==='zh'&&!x.__alt&&qAltList(x).length)return quoteMultiBody(x);   /* 2026-10-28 Nicole：遊覽車接駁單 */
  const r=calc(x),f=feeLines(x,lang,1);const rt=routeLine(x,lang),tk=num(x.tripKm),zb=num(S.zBase||35),zr=num(S.zRate||500),zu=num(S.zRound)||0,oneWay=+x.hours===0;
  const kmL=lang==='en'?[rt?`Route: ${rt}`:'',tk?`Estimated distance: approx. ${tk} km`:'']:lang==='ja'?[rt?`ルート：${rt}`:'',tk?`予想走行距離：約 ${tk}km`:'']:[rt?`預計流程：${rt}`:'',tk?`預估里程：約 ${tk} 公里`:''];
@@ -1951,7 +1956,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 {const _raE=renderAll;renderAll=function(){_raE.apply(this,arguments);try{const cb=$('s_ecpayOn');if(cb)cb.checked=!!S.ecpayOn;const cp=$('s_ecpayPause');if(cp)cp.checked=!!S.ecpayPause;const eu=$('ecpUse');if(eu){const u=ecpUsed30();eu.textContent=`近 30 天婚禮訂單綠界已收 ${money(u.s)} (${u.n} 筆, 準確總額以綠界後台為準)`;}const st=$('ecpSt');if(st){const p=o.ecpayPaid;st.textContent=p?`✅ 綠界已入帳 ${money(p.amt)}（${p.at||''}）${p.stage?'［測試］':''}`:(useEcpay(o)&&!o.paid?'訂金走綠界連結，入帳後自動標記已收訂':(S.ecpayOn&&S.ecpayPause&&!o.paid&&!o.partner&&!isMonthly(o)?'綠界暫停中, 本單訂金改收匯款; 客人匯款後請按「手動標記已收訂金」':''));}}catch(err){console.warn(err)}}}
 document.addEventListener('change',e=>{if(e.target.id!=='s_ecpayPause')return;S.ecpayPause=e.target.checked;saveS();renderAll();toast(S.ecpayPause?'綠界暫停, 訂金改收匯款':'訂金恢復用綠界付款連結')});
 document.addEventListener('change',e=>{if(e.target.id!=='s_ecpayOn')return;S.ecpayOn=e.target.checked;saveS();renderAll();toast(S.ecpayOn?'訂金改用綠界付款連結':'訂金改回銀行帳號')});
-function orderText(x,lang){const r=calc(x),f=feeLines(x,lang),no=orderNo(x),link=formLink(x);
+function orderText(x,lang){const t=orderText0(x,lang);return lang==='en'||lang==='ja'?t:spZh(t)}
+function orderText0(x,lang){const r=calc(x),f=feeLines(x,lang),no=orderNo(x),link=formLink(x);
  if(lang==='en')return [`Your booking (Order No.: ${no}) details:`,`Date: ${fmtDate(x.date)}`,`Vehicle(s): ${carsText(x,lang)}`,`Charges: ${f[0]||''}`,...f.slice(1),`Total = ${money(r.total,lang)}`,`Package amount: ${money(r.total,lang)}`,`Deposit due: ${money(r.deposit,lang)}`,
    r.red?`[ Please hand the driver red envelope (${money(S.red,lang)}/car) together with the balance directly to the main bridal car driver ]`:'','','',...(useEcpay(x)?[`Deposit payment (bank transfer, Taiwan ATM / online banking):`,payLink(x),`(Open the link to get your own transfer account; please transfer within 2 days. Payment is confirmed automatically.)`,'',`After paying, please fill out the form below to complete your booking:`]:[`Bank transfer details:`,S.bank,'',`Please transfer the deposit to the account above within 2 days, then fill out the form below to complete your booking:`]),link,`( Enter N/A for any field that doesn't apply )`].join('\n');
  if(lang==='ja')return [`今回のご予約（ご予約番号：${no}）の内容は以下の通りです：`,`ご利用日：${fmtDate(x.date)}`,`ご予約車種：${carsText(x,lang)}`,`料金明細：${f[0]||''}`,...f.slice(1),`合計 = ${money(r.total,lang)}`,`プラン金額：${money(r.total,lang)}`,`お支払い手付金：${money(r.deposit,lang)}`,
@@ -3724,7 +3730,7 @@ function qUse(i){const q=(o.quotes||[])[i];if(!q)return;let snap=q.snap;
   Object.keys(snap).forEach(k=>{o[k]=JSON.parse(JSON.stringify(snap[k]))});try{syncFleet()}catch(_){}save();renderAll();   /* 2026-11-18 先重排車隊再存，避免舊車款留在車隊 */
   const t=calc(o).total;toast('已改用第 '+qVer(q,i)+' 版'+(num(q.total)&&t!==num(q.total)?'（金額 '+money(t)+'，和當時 '+money(q.total)+' 不同，請檢查）':'（金額 '+money(t)+'）'))}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-quse]');if(!b)return;e.preventDefault();e.stopPropagation();qUse(+b.dataset.quse)},true);
-function snapQuote(){const t=$('outQuote').textContent,Q=o.quotes||(o.quotes=[]);if(!Q.length||Q[Q.length-1].text!==t){Q.push({at:Date.now(),text:t,total:calc(o).total,v:qVer({text:t},Q.length),snap:qSnap(o)});if(Q.length>20)Q.shift();save()}renderNeed()}
+function snapQuote(){const t=$('outQuote').textContent,Q=o.quotes||(o.quotes=[]);if(!Q.length||(Q[Q.length-1].text!==t&&spZh(Q[Q.length-1].text)!==t)){Q.push({at:Date.now(),text:t,total:calc(o).total,v:qVer({text:t},Q.length),snap:qSnap(o)});if(Q.length>20)Q.shift();save()}renderNeed()}
 document.addEventListener('change',e=>{if(e.target.id==='scKey')scLoad()});
 document.addEventListener('input',e=>{if(e.target.id==='scText')scWarn()});
 
